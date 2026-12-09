@@ -1,14 +1,16 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { Check, Code, Copy, MessageSquare, RotateCcw, SquarePen } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { Check, Code, Copy, ImageUp, MessageSquare, Pipette, RotateCcw, Save, SquarePen } from "lucide-react"
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, AlertDescription, AlertTitle, Avatar, AvatarFallback, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator, Button, Calendar, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Command, CommandGroup, CommandInput, CommandItem, CommandList, Input, Label, Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious, Progress, RadioGroup, RadioGroupItem, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Slider, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs, TabsList, TabsTrigger, Textarea, Toggle, ToggleGroup, ToggleGroupItem,
 } from "aperia-ds5"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "aperia-ds5"
 import { Control } from "@/components/charts/controls"
 import { createColorResolver } from "@/lib/ask-nanci/resolve-color"
-import { THEME_IDS, type ThemeId } from "@/lib/ask-nanci/data/theme-logos"
+import { THEME_IDS, getThemeLogos, type ThemeId } from "@/lib/ask-nanci/data/theme-logos"
+import { saveStudioTheme, type StudioTheme } from "@/lib/ask-nanci/studio-store"
+import { pickBrandColor, deriveBrandTokens } from "@/lib/ask-nanci/logo-color"
 
 // ── Token model ────────────────────────────────────────────────────────────────
 // Every color token the design system themes, grouped the way a brand thinks about
@@ -220,7 +222,7 @@ function TokenPanel({
 // dropdown, dialogs) escape the scope and keep the page theme — deliberately left
 // off the wall rather than shown mis-themed.
 
-function Wall({ vars }: { vars: React.CSSProperties }) {
+function Wall({ vars, logo, name }: { vars: React.CSSProperties; logo: string | null; name: string }) {
   return (
     <div className="flex flex-col gap-5 p-6">
       {/* The app itself, skeletonized: the same .app-frame gradient rule and nested
@@ -230,9 +232,14 @@ function Wall({ vars }: { vars: React.CSSProperties }) {
       <div style={vars} className="app-frame flex h-[500px] flex-col overflow-hidden rounded-xl px-2 pb-2 ring-1 ring-inset ring-black/5">
         <div className="relative flex h-12 shrink-0 items-center justify-between px-3">
           <div className="h-6 w-16 rounded-md bg-white/20" />
-          <span className="absolute left-1/2 -translate-x-1/2 text-sm font-semibold tracking-tight text-white">
-            Your Brand
-          </span>
+          {/* The real app centres the frame logo in this bar, so the preview does too. */}
+          {logo ? (
+            <img src={logo} alt={name} className="absolute left-1/2 h-6 w-auto -translate-x-1/2" />
+          ) : (
+            <span className="absolute left-1/2 -translate-x-1/2 text-sm font-semibold tracking-tight text-white">
+              Your Brand
+            </span>
+          )}
           <div className="size-6 rounded-full bg-white/25" />
         </div>
         <div className="flex min-h-0 flex-1 overflow-hidden rounded-2xl bg-sidebar shadow-sm">
@@ -635,12 +642,20 @@ function Wall({ vars }: { vars: React.CSSProperties }) {
 
 // ── The generator ──────────────────────────────────────────────────────────────
 
-export function ThemeGenerator() {
-  const [preset, setPreset] = useState<ThemeId | typeof SHADCN_PRESET>(SHADCN_PRESET)
-  const [themeName, setThemeName] = useState("new-brand")
-  const [tokens, setTokens] = useState<Tokens | null>(null)
+export function ThemeGenerator({ startFrom, onSaved }: { startFrom?: StudioTheme | ThemeId; onSaved?: () => void }) {
+  // A saved theme opens with its own values; a built-in one opens as a preset.
+  const saved = typeof startFrom === "object" ? startFrom : null
+  const [preset, setPreset] = useState<ThemeId | typeof SHADCN_PRESET>(saved ? saved.basedOn : ((startFrom as ThemeId | undefined) ?? SHADCN_PRESET))
+  const [themeName, setThemeName] = useState(saved?.id ?? "new-brand")
+  const [logo, setLogo] = useState<string | null>(saved?.logo ?? (typeof startFrom === "string" ? getThemeLogos(startFrom).frame.src : null))
+  const [logoNote, setLogoNote] = useState<string | null>(null)
+  const [savedNote, setSavedNote] = useState(false)
+  // A saved theme starts from its own values, so the first seeding is skipped for it.
+  // Switching preset afterwards reseeds as usual.
+  const skipSeed = useRef(!!saved)
+  const [tokens, setTokens] = useState<Tokens | null>(saved?.tokens ?? null)
   // The values as seeded, so the export can tell an edit from an untouched default.
-  const [seeded, setSeeded] = useState<Tokens | null>(null)
+  const [seeded, setSeeded] = useState<Tokens | null>(saved?.tokens ?? null)
   // Bumped by the Reset button to re-run the seeding effect on the same preset.
   const [seedNonce, setSeedNonce] = useState(0)
   const [copied, setCopied] = useState(false)
@@ -650,6 +665,10 @@ export function ThemeGenerator() {
   // cascade — with :root filling whatever the brand does not set, exactly what the
   // app resolves. The Shadcn preset swaps in the stock values globals.css shadows.
   useEffect(() => {
+    if (skipSeed.current) {
+      skipSeed.current = false
+      return
+    }
     const probe = document.createElement("div")
     if (preset !== SHADCN_PRESET) probe.dataset.theme = preset
     document.body.appendChild(probe)
@@ -696,20 +715,44 @@ export function ThemeGenerator() {
   const edit = (key: string) => (hexValue: string) =>
     setTokens((prev) => (prev ? { ...prev, [key]: hexValue } : prev))
 
-  return (
-    <div className="min-h-screen bg-background">
-      <div className="mx-auto min-h-screen max-w-[1400px] border-x py-10">
-        <header className="px-6">
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">Theme Generator</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Every color token a theme can set, previewed on the components that read them.
-            Copy the CSS into{" "}
-            <span className="font-mono text-xs">app/globals.css</span>, then add the logo in{" "}
-            <span className="font-mono text-xs">theme-logos.ts</span>.
-          </p>
-        </header>
+  const uploadLogo = (file: File | undefined) => {
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      setLogo(String(reader.result))
+      setLogoNote(null)
+    }
+    reader.readAsDataURL(file)
+  }
 
-        <div className="sticky top-0 z-20 mt-8 border-b bg-background/85 px-6 py-4 backdrop-blur">
+  const useLogoColors = async () => {
+    if (!logo) return
+    const color = await pickBrandColor(logo)
+    if (!color) {
+      setLogoNote("No brand colour found. The logo is white, black or grey.")
+      return
+    }
+    setLogoNote(null)
+    setTokens((prev) => (prev ? { ...prev, ...deriveBrandTokens(color) } : prev))
+  }
+
+  const save = () => {
+    saveStudioTheme({
+      id: themeName,
+      name: themeName,
+      basedOn: preset === SHADCN_PRESET ? "placeholder" : preset,
+      tokens,
+      logo,
+      updatedAt: new Date().toISOString(),
+    })
+    setSavedNote(true)
+    setTimeout(() => setSavedNote(false), 1500)
+    onSaved?.()
+  }
+
+  return (
+    <div>
+        <div className="sticky top-0 z-20 border-b bg-background/85 px-6 py-4 backdrop-blur">
           <div className="flex flex-wrap items-end gap-x-8 gap-y-5 pb-5">
             <Control label="Preset">
               <Select value={preset} onValueChange={(v) => setPreset(v as ThemeId | typeof SHADCN_PRESET)}>
@@ -726,6 +769,21 @@ export function ThemeGenerator() {
                 onChange={(e) => setThemeName(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
                 className="h-8 w-72 font-mono text-xs focus-visible:border-foreground focus-visible:ring-foreground/20"
               />
+            </Control>
+            <Control label="Logo" note={logoNote ?? undefined}>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" asChild className="focus-visible:border-foreground focus-visible:ring-foreground/20">
+                  <label className="cursor-pointer">
+                    <ImageUp className="size-3.5" />
+                    Upload
+                    <input type="file" accept="image/*" className="sr-only" onChange={(e) => uploadLogo(e.target.files?.[0])} />
+                  </label>
+                </Button>
+                <Button variant="outline" disabled={!logo} onClick={useLogoColors} className="focus-visible:border-foreground focus-visible:ring-foreground/20">
+                  <Pipette className="size-3.5" />
+                  Colours from logo
+                </Button>
+              </div>
             </Control>
             <div className="ml-auto flex items-center gap-2">
               {/* Discards every edit by re-seeding the same preset; inert while clean. */}
@@ -764,9 +822,9 @@ export function ThemeGenerator() {
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
-              <Button onClick={copy} className="bg-foreground text-background hover:bg-foreground/90">
-                {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                {copied ? "Copied" : "Copy CSS"}
+              <Button onClick={save} className="bg-foreground text-background hover:bg-foreground/90">
+                {savedNote ? <Check className="size-3.5" /> : <Save className="size-3.5" />}
+                {savedNote ? "Saved" : "Save theme"}
               </Button>
             </div>
           </div>
@@ -779,10 +837,9 @@ export function ThemeGenerator() {
               cards, titles and descriptions are chrome, not specimens, and stay on
               the page theme. */}
           <div id="wall">
-            <Wall vars={previewVars} />
+            <Wall vars={previewVars} logo={logo} name={themeName} />
           </div>
         </div>
-      </div>
     </div>
   )
 }

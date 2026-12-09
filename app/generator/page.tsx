@@ -1,8 +1,8 @@
-import { ThemeGenerator } from "@/components/generator/ThemeGenerator"
+import { DemoStudio } from "@/components/generator/DemoStudio"
 
-// White-label theme generator: edit the values a [data-theme] block in globals.css
-// sets, preview them on real DS5 components, export the paste-ready block. Standalone
-// like /charts — no providers, no app frame, so nothing here touches the embeds.
+// Demo Studio: the theme gallery, the white-label theme editor and the demo link
+// builder. Standalone like /charts — no providers, no app frame, so nothing here
+// touches the embeds.
 export default function GeneratorPage() {
-  return <ThemeGenerator />
+  return <DemoStudio />
 }
