@@ -10,6 +10,7 @@ import { AskNanciProvider, useAskNanci } from "@/contexts/AskNanciContext"
 import { ChatStreamProvider } from "@/contexts/ChatStreamContext"
 import { parseMode, CONCEPT_FLOW_SLUGS, CONCEPT_EMBED_FLOW_LAYOUTS } from "@/lib/ask-nanci/embed-demo-config"
 import { AppFrame, useAppTheme } from "./AppFrame"
+import { useStudioTheme } from "@/hooks/use-studio-theme"
 import { getThemeLogos } from "@/lib/ask-nanci/data/theme-logos"
 import { THEME_ACCOUNTS, THEME_FOUNDATION } from "@/lib/ask-nanci/data/sources"
 import { Sidebar } from "./Sidebar"
@@ -162,6 +163,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // The theme goes on <html> so portaled surfaces inherit it (see useAppTheme).
   useAppTheme(theme)
+  // A short link from the studio adds ?studio=<demo> when that demo has its own colours or logo.
+  useStudioTheme(searchParams.get("studio"))
 
   useEffect(() => {
     if (!isEmbed) return

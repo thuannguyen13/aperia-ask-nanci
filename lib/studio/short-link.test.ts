@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest"
+import { buildLinkDestination, readSightingOrigin } from "./short-link"
+import { DEFAULT_LINK_OPTIONS } from "./types"
+
+const demo = { id: "acme", target: "tib", tokens: null, logo: null }
+
+describe("buildLinkDestination", () => {
+  it("opens the brand's mode with the link's playout", () => {
+    expect(buildLinkDestination(demo, { ...DEFAULT_LINK_OPTIONS, flow: "13" })).toBe("/?mode=tib&flow=13&autoplay")
+  })
+
+  it("adds the studio theme only when the demo changes the built-in one", () => {
+    expect(buildLinkDestination({ ...demo, logo: "data:x" }, DEFAULT_LINK_OPTIONS)).toBe("/?mode=tib&onboarded&studio=acme")
+    expect(buildLinkDestination(demo, DEFAULT_LINK_OPTIONS)).toBe("/?mode=tib&onboarded")
+  })
+})
+
+describe("readSightingOrigin", () => {
+  it("records the other site's origin, direct opens, and skips our own pages", () => {
+    expect(readSightingOrigin("https://www.tib.com/products?x=1", "ask-nanci.vercel.app")).toBe("https://www.tib.com")
+    expect(readSightingOrigin(null, "ask-nanci.vercel.app")).toBe("direct")
+    expect(readSightingOrigin("https://ask-nanci.vercel.app/studio/tib", "ask-nanci.vercel.app")).toBeNull()
+  })
+})
