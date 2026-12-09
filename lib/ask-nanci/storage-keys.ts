@@ -19,12 +19,6 @@ export const SESSIONS_KEY = "asknanci_chats"
 // Which connected Marketplace sources are switched off.
 export const MARKETPLACE_MUTED_KEY = "ask_nanci_marketplace_muted"
 
-// The /studio page: themes and demo links saved in this browser until the
-// short-link storage exists. Kept out of ALL_STORAGE_KEYS on purpose, so resetting
-// the demo does not delete someone's saved work.
-export const STUDIO_THEMES_KEY = "ask_nanci_studio_themes"
-export const STUDIO_LINKS_KEY = "ask_nanci_studio_links"
-
 /** Everything a test or a reset must clear to reach an untouched first-run state. */
 export const ALL_STORAGE_KEYS = [
   ONBOARDING_KEY,

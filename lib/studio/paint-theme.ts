@@ -7,16 +7,20 @@ export interface PaintableTheme {
   logo: string | null
 }
 
+/** A theme's tokens as CSS custom properties, the gradient stops folded into --app-gradient. */
+export function tokensToVars(t: Record<string, string>): Record<string, string> {
+  const vars: Record<string, string> = {}
+  for (const [k, v] of Object.entries(t)) if (!k.startsWith("gradient-")) vars[`--${k}`] = v
+  if (t["gradient-start"] && t["gradient-end"]) {
+    vars["--app-gradient"] = `linear-gradient(180deg, ${t["gradient-start"]} 0%, ${t["gradient-end"]} 200px)`
+  }
+  return vars
+}
+
 export function paintStudioTheme(doc: Document, theme: PaintableTheme): () => void {
   const root = doc.documentElement
   const apply = () => {
-    const t = theme.tokens
-    if (t) {
-      for (const [k, v] of Object.entries(t)) if (!k.startsWith("gradient-")) root.style.setProperty(`--${k}`, v)
-      if (t["gradient-start"] && t["gradient-end"]) {
-        root.style.setProperty("--app-gradient", `linear-gradient(180deg, ${t["gradient-start"]} 0%, ${t["gradient-end"]} 200px)`)
-      }
-    }
+    if (theme.tokens) for (const [k, v] of Object.entries(tokensToVars(theme.tokens))) root.style.setProperty(k, v)
     if (theme.logo) {
       doc.querySelectorAll<HTMLImageElement>('img[data-logo="frame"]').forEach((img) => {
         if (img.getAttribute("src") === theme.logo) return

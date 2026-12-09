@@ -79,6 +79,8 @@ export async function createDemo(db: Db, input: { name: string; target: string; 
   const taken = await db.query("SELECT 1 FROM studio_demos WHERE id = $1", [id])
   if (taken.length) throw new StudioError(409, `A demo called ${id} already exists. Pick another name.`)
   await db.query("INSERT INTO studio_demos (id, name, target) VALUES ($1, $2, $3)", [id, input.name.trim(), input.target])
+  // A new demo opens on its welcome screen through one link, so it can be shared at once.
+  await createLink(db, id, { name: "Home", options: { ...DEFAULT_LINK_OPTIONS, autoplay: false } })
   return getDemo(db, id)
 }
 

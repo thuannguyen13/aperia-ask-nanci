@@ -16,6 +16,11 @@ describe("demos", () => {
     expect((await listDemos(db)).length).toBe(demos.length)
   })
 
+  it("starts a new demo with a Home link", async () => {
+    await createDemo(db, { name: "Acme", target: "tib" })
+    expect(await listLinks(db, "acme")).toMatchObject([{ alias: "home", options: { flow: null } }])
+  })
+
   it("rejects a second demo with the same id", async () => {
     await createDemo(db, { name: "Acme Bank", target: "tib" })
     await expect(createDemo(db, { name: "acme bank", target: "tib" })).rejects.toMatchObject({ status: 409 })
@@ -34,7 +39,6 @@ describe("demos", () => {
 
   it("deletes its links with it", async () => {
     await createDemo(db, { name: "Acme", target: "tib" })
-    await createLink(db, "acme", { name: "Cash flow" })
     await deleteDemo(db, "acme")
     expect(await listLinks(db, "acme")).toEqual([])
   })
@@ -83,7 +87,7 @@ describe("links", () => {
     const link = await createLink(db, "acme", { name: "Cash flow" })
     await recordSighting(db, link.id, "https://tib.com")
     await recordSighting(db, link.id, "https://tib.com")
-    const [saved] = await listLinks(db, "acme")
+    const saved = (await listLinks(db, "acme")).find((l) => l.id === link.id)!
     expect(saved.sightings.map((s) => s.origin)).toEqual(["https://tib.com"])
     expect((await getDemo(db, "acme")).sites).toEqual(["https://tib.com"])
   })

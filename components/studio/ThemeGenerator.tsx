@@ -9,7 +9,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Control } from "@/components/charts/controls"
 import { createColorResolver } from "@/lib/ask-nanci/resolve-color"
 import { THEME_IDS, getThemeLogos, type ThemeId } from "@/lib/ask-nanci/data/theme-logos"
-import { saveStudioTheme, type StudioTheme } from "@/lib/ask-nanci/studio-store"
 import { pickBrandColor, deriveBrandTokens } from "@/lib/ask-nanci/logo-color"
 
 // ── Token model ────────────────────────────────────────────────────────────────
@@ -642,20 +641,32 @@ function Wall({ vars, logo, name }: { vars: React.CSSProperties; logo: string | 
 
 // ── The generator ──────────────────────────────────────────────────────────────
 
-export function ThemeGenerator({ startFrom, onSaved }: { startFrom?: StudioTheme | ThemeId; onSaved?: () => void }) {
-  // A saved theme opens with its own values; a built-in one opens as a preset.
-  const saved = typeof startFrom === "object" ? startFrom : null
-  const [preset, setPreset] = useState<ThemeId | typeof SHADCN_PRESET>(saved ? saved.basedOn : ((startFrom as ThemeId | undefined) ?? SHADCN_PRESET))
-  const [themeName, setThemeName] = useState(saved?.id ?? "new-brand")
-  const [logo, setLogo] = useState<string | null>(saved?.logo ?? (typeof startFrom === "string" ? getThemeLogos(startFrom).frame.src : null))
+/**
+ * The theme editor. Opens on a demo's own colours when it has them, otherwise on its
+ * built-in theme. `onSave` receives every token, and the logo only when one was uploaded.
+ */
+export function ThemeGenerator({
+  name, preset: builtIn, tokens: savedTokens, logo: savedLogo, onSave,
+}: {
+  name: string
+  preset: ThemeId
+  tokens: Tokens | null
+  logo: string | null
+  onSave: (theme: { tokens: Tokens; logo: string | null }) => Promise<void>
+}) {
+  const [preset, setPreset] = useState<ThemeId | typeof SHADCN_PRESET>(builtIn)
+  const [themeName, setThemeName] = useState(name)
+  // An uploaded logo, or null for the built-in one, which the preview shows instead.
+  const [logo, setLogo] = useState<string | null>(savedLogo)
+  const shownLogo = logo ?? (preset === SHADCN_PRESET ? null : getThemeLogos(preset).frame.src)
   const [logoNote, setLogoNote] = useState<string | null>(null)
-  const [savedNote, setSavedNote] = useState(false)
-  // A saved theme starts from its own values, so the first seeding is skipped for it.
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | string>("idle")
+  // Saved colours open as they are, so the first seeding is skipped for them.
   // Switching preset afterwards reseeds as usual.
-  const skipSeed = useRef(!!saved)
-  const [tokens, setTokens] = useState<Tokens | null>(saved?.tokens ?? null)
+  const skipSeed = useRef(!!savedTokens)
+  const [tokens, setTokens] = useState<Tokens | null>(savedTokens)
   // The values as seeded, so the export can tell an edit from an untouched default.
-  const [seeded, setSeeded] = useState<Tokens | null>(saved?.tokens ?? null)
+  const [seeded, setSeeded] = useState<Tokens | null>(savedTokens)
   // Bumped by the Reset button to re-run the seeding effect on the same preset.
   const [seedNonce, setSeedNonce] = useState(0)
   const [copied, setCopied] = useState(false)
@@ -726,8 +737,8 @@ export function ThemeGenerator({ startFrom, onSaved }: { startFrom?: StudioTheme
   }
 
   const useLogoColors = async () => {
-    if (!logo) return
-    const color = await pickBrandColor(logo)
+    if (!shownLogo) return
+    const color = await pickBrandColor(shownLogo)
     if (!color) {
       setLogoNote("No brand colour found. The logo is white, black or grey.")
       return
@@ -736,18 +747,15 @@ export function ThemeGenerator({ startFrom, onSaved }: { startFrom?: StudioTheme
     setTokens((prev) => (prev ? { ...prev, ...deriveBrandTokens(color) } : prev))
   }
 
-  const save = () => {
-    saveStudioTheme({
-      id: themeName,
-      name: themeName,
-      basedOn: preset === SHADCN_PRESET ? "placeholder" : preset,
-      tokens,
-      logo,
-      updatedAt: new Date().toISOString(),
-    })
-    setSavedNote(true)
-    setTimeout(() => setSavedNote(false), 1500)
-    onSaved?.()
+  const save = async () => {
+    setSaveState("saving")
+    try {
+      await onSave({ tokens, logo })
+      setSaveState("saved")
+      setTimeout(() => setSaveState("idle"), 1500)
+    } catch (e) {
+      setSaveState(e instanceof Error ? e.message : "Saving failed. Try again.")
+    }
   }
 
   return (
@@ -779,7 +787,7 @@ export function ThemeGenerator({ startFrom, onSaved }: { startFrom?: StudioTheme
                     <input type="file" accept="image/*" className="sr-only" onChange={(e) => uploadLogo(e.target.files?.[0])} />
                   </label>
                 </Button>
-                <Button variant="outline" disabled={!logo} onClick={useLogoColors} className="focus-visible:border-foreground focus-visible:ring-foreground/20">
+                <Button variant="outline" disabled={!shownLogo} onClick={useLogoColors} className="focus-visible:border-foreground focus-visible:ring-foreground/20">
                   <Pipette className="size-3.5" />
                   Colours from logo
                 </Button>
@@ -822,9 +830,9 @@ export function ThemeGenerator({ startFrom, onSaved }: { startFrom?: StudioTheme
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
-              <Button onClick={save} className="bg-foreground text-background hover:bg-foreground/90">
-                {savedNote ? <Check className="size-3.5" /> : <Save className="size-3.5" />}
-                {savedNote ? "Saved" : "Save theme"}
+              <Button onClick={save} disabled={saveState === "saving"} className="bg-foreground text-background hover:bg-foreground/90">
+                {saveState === "saved" ? <Check className="size-3.5" /> : <Save className="size-3.5" />}
+                {saveState === "saved" ? "Saved" : saveState === "saving" ? "Saving" : "Save theme"}
               </Button>
             </div>
           </div>
@@ -837,7 +845,10 @@ export function ThemeGenerator({ startFrom, onSaved }: { startFrom?: StudioTheme
               cards, titles and descriptions are chrome, not specimens, and stay on
               the page theme. */}
           <div id="wall">
-            <Wall vars={previewVars} logo={logo} name={themeName} />
+            {!["idle", "saving", "saved"].includes(saveState) && (
+              <p className="px-6 pt-4 text-xs text-destructive">{saveState}</p>
+            )}
+            <Wall vars={previewVars} logo={shownLogo} name={themeName} />
           </div>
         </div>
     </div>

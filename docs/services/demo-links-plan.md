@@ -41,7 +41,7 @@ Check: a smoke test that loads every **live** URL from the list `npm run demo:ur
 
 Old links cannot be replaced until each one is found. The old code is not touched to record them, so the inventory comes from where they are placed.
 
-- **Storage:** Upstash Redis from the Vercel Marketplace for themes, links and sightings. Vercel Blob for logo files.
+- **Storage:** Neon Postgres from the Vercel Marketplace, set by `DATABASE_URL`. Without it, local dev and tests run PGlite, the same Postgres in-process. Logos are stored as data URLs up to 300 KB; Vercel Blob replaces that if logos grow.
 - **Beacon:** on load, a short link sends one `POST /api/seen` with its ID, `location.ancestorOrigins`, and `document.referrer`. The server stores each displaying site once per link, with first-seen and last-seen dates. No IP address is stored.
 - **Limit:** browsers send only the site's origin across sites, not the page path. `sales.tib.com` is recorded; `sales.tib.com/products` usually is not. A load with no referrer is recorded as "direct".
 - **Old links:** read the `Demo URL` overrides through the Webflow API, with the page each one sits on. Add anything placed outside Webflow by hand. This list is the inventory of old links still to replace.
@@ -140,10 +140,11 @@ A marketing page shows several demos as cards, one iframe per card, each playing
 
 Check: a test that a `card` link blocks typed prompts for other flows. An end-to-end test that a card below the fold has not started until it is scrolled into view.
 
-### Build it in two passes
+### Status
 
-1. **Prototype, this browser only.** Rebuild `/studio` as the index and the demo page, on localStorage. `/d/<demo>/<alias>` resolves on the client from the same store, so the whole loop can be tried before any storage exists. Nobody else can open those links yet.
-2. **Shared.** Move the same model to the step 2 storage, render `/d/<demo>/<alias>` on the server, and add the password.
+Built on branch `demo-studio`: the index, the demo page, the theme editor, link rows, aliases with redirects, `/d/<demo>/<alias>` with "seen on" from the Referer header, and the `STUDIO_PASSWORD` guard. A demo with its own theme adds `?studio=<demo>`, and the app paints that theme after it loads, so the built-in theme shows for a moment first; step 5 removes that. Collections, the `card` preset and the step 3 options beyond today's query strings are not built yet.
+
+To go live on the `aperia-ask-nanci-embed` project: add a Neon database (sets `DATABASE_URL`), set `STUDIO_PASSWORD`, and redeploy. Until then the deployed studio answers that it is locked.
 
 ## Step 7: retire the old code
 
