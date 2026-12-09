@@ -456,10 +456,10 @@ html.dark [data-logo="ask-nanci"] {
      app lifting off the screen. Only the inner lists scroll; the document never should.
 
      Scoped to a mounted app shell rather than set globally: /responsive, /charts and
-     /generator are ordinary document-scrolling pages, and locking the document would
+     /studio are ordinary document-scrolling pages, and locking the document would
      strand each of them at its first viewport. The match is on [data-embed], which
      both shells carry (AppFrame.tsx, and the embed branch of AppShell.tsx), because
-     /generator's theme preview reuses the bare .app-frame class for its gradient. */
+     /studio's theme preview reuses the bare .app-frame class for its gradient. */
   html:has(.app-frame[data-embed]),
   body:has(.app-frame[data-embed]) {
     overscroll-behavior: none;

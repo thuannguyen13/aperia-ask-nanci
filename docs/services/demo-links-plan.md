@@ -93,13 +93,13 @@ Check: a test that `/api/demos` writes return 401 without the cookie. A test tha
 - **Runtime:** `useAppTheme` sets the CSS variables from the record on `<html>`, so the `[data-theme]` colour blocks in `globals.css` go away. Theme-specific CSS rules (the Talus logo whitening) become the `logoOn` setting.
 - **No flash:** `/d/[demo]/[alias]` renders on the server with the theme's variables inline, so the first paint is already branded.
 - **Built-in themes:** the 12 current themes stay in code as records. They load when storage is empty or down, and the editor shows them read-only, with a **Duplicate** button.
-- **Editor:** start from `/generator`, which already edits the `[data-theme]` values and previews them on DS5 components, but ends in a CSS block to paste by hand. Change it to save a theme record instead. Add a logo upload, colours picked from the logo, and the `logoOn` setting.
+- **Editor:** start from the theme editor in `/studio` (formerly `/generator`), which already edits the `[data-theme]` values and previews them on DS5 components, but ends in a CSS block to paste by hand. Change it to save a theme record instead. Add a logo upload, colours picked from the logo, and the `logoOn` setting.
 
 Check: a screenshot test of each built-in theme before and after the change; they must match. A contrast test that rejects a primary colour failing WCAG AA against white text.
 
 ## Step 6: Demo Studio, an index and a page per demo
 
-The prototype at `/generator` (branch `demo-studio`) puts themes, the editor and links on three separate tabs. A demo is a theme plus the links made from it, so splitting them makes you hold that relationship in your head. Organise the studio by demo instead.
+The prototype at `/studio` (branch `demo-studio`; `/generator` redirects there) puts themes, the editor and links on three separate tabs. A demo is a theme plus the links made from it, so splitting them makes you hold that relationship in your head. Organise the studio by demo instead.
 
 ### Model
 
@@ -142,7 +142,7 @@ Check: a test that a `card` link blocks typed prompts for other flows. An end-to
 
 ### Build it in two passes
 
-1. **Prototype, this browser only.** Rebuild `/generator` as the index and the demo page, on localStorage. `/d/<demo>/<alias>` resolves on the client from the same store, so the whole loop can be tried before any storage exists. Nobody else can open those links yet.
+1. **Prototype, this browser only.** Rebuild `/studio` as the index and the demo page, on localStorage. `/d/<demo>/<alias>` resolves on the client from the same store, so the whole loop can be tried before any storage exists. Nobody else can open those links yet.
 2. **Shared.** Move the same model to the step 2 storage, render `/d/<demo>/<alias>` on the server, and add the password.
 
 ## Step 7: retire the old code
@@ -170,5 +170,4 @@ Steps 4 and 5 can run in parallel.
 1. At the end of a single-flow demo, should the default be stop, loop or a Replay button?
 2. Should a link be able to play several flows in order, such as 13 then 41?
 3. One shared password, or one per person so the studio can show who changed a link?
-4. Should the studio move from `/generator` to `/studio`, with `/generator` redirecting?
-5. Should a collection's cards be pasted into Webflow one by one, or rendered by one script the studio controls?
+4. Should a collection's cards be pasted into Webflow one by one, or rendered by one script the studio controls?

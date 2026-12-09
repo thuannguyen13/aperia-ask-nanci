@@ -8,7 +8,7 @@ import { DemoLinkBuilder } from "./DemoLinkBuilder"
 import { ThemeGallery } from "./ThemeGallery"
 import { ThemeGenerator } from "./ThemeGenerator"
 
-// /generator: browse themes, edit one, and build a demo link for it. Standalone like
+// /studio: browse themes, edit one, and build a demo link for it. Standalone like
 // /charts, with no app providers, so nothing here touches the embeds.
 
 type Tab = "themes" | "editor" | "links"

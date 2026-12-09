@@ -2,7 +2,7 @@ import { FLOW_DEFS, type FlowDef } from "./data/flows.concept"
 import type { FlowScope } from "./data/flow-scopes"
 import type { ThemeId } from "./data/theme-logos"
 
-// The demo link builder in /generator. It writes the URLs today's app already reads
+// The demo link builder in /studio. It writes the URLs today's app already reads
 // (`mode`, `flow`, `autoplay`, `onboarded`, `brand`), so every link it makes works
 // without a backend. The plan Read-when **changing themes, modes, demo links, or where the demo is deployed** replaces
 // these query strings with short links later.

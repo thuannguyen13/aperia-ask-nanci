@@ -2,7 +2,7 @@
 
 import { Label, ScrollArea, ScrollBar, Tabs, TabsList, TabsTrigger } from "aperia-ds5"
 
-// Shared control-bar primitives for the theming reference pages (/charts, /generator).
+// Shared control-bar primitives for the theming reference pages (/charts, /studio).
 
 export function Control({ label, note, children }: { label: string; note?: string; children: React.ReactNode }) {
   return (

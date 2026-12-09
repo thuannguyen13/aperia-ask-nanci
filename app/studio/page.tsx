@@ -1,4 +1,4 @@
-import { DemoStudio } from "@/components/generator/DemoStudio"
+import { DemoStudio } from "@/components/studio/DemoStudio"
 
 // Demo Studio: the theme gallery, the white-label theme editor and the demo link
 // builder. Standalone like /charts — no providers, no app frame, so nothing here
