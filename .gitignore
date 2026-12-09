@@ -19,3 +19,6 @@ CLAUDE.local.md
 
 # Editor settings (machine-local: absolute paths)
 .vscode/
+
+# Local studio database (PGlite), used when DATABASE_URL is not set
+.data/

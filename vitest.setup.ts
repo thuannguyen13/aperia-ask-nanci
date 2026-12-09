@@ -34,8 +34,9 @@ beforeEach(() => {
       }
     },
   )
-  // Element.scrollTo is unimplemented in jsdom.
-  if (!Element.prototype.scrollTo) Element.prototype.scrollTo = () => {}
+  // Element.scrollTo is unimplemented in jsdom. A test that opts into the node
+  // environment (the studio database tests) has no Element at all.
+  if (typeof Element !== "undefined" && !Element.prototype.scrollTo) Element.prototype.scrollTo = () => {}
 })
 
 afterEach(() => {

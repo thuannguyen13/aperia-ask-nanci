@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: ['aperia-ds5'],
+  // The studio's database drivers load WebAssembly and optional Node modules at run
+  // time, so they are required from node_modules rather than bundled.
+  serverExternalPackages: ['@electric-sql/pglite', '@neondatabase/serverless'],
   allowedDevOrigins: process.env.DEV_ORIGIN ? [process.env.DEV_ORIGIN] : [],
   // The dev-mode build indicator sits bottom-left and covers the sidebar's user
   // avatar at the same spot, making it look broken while running `next dev`.

@@ -1,0 +1,57 @@
+import type { DemoLinkOptions } from "../ask-nanci/demo-link"
+
+// Shapes the studio API sends and receives. Safe to import on the client.
+
+/** A link's playout. The demo supplies the brand, so `target` is not stored per link. */
+export type LinkOptions = Omit<DemoLinkOptions, "target">
+
+export interface StudioDemo {
+  id: string
+  name: string
+  /** A DEMO_TARGETS id: the mode, built-in theme and flow scope. */
+  target: string
+  /** Overrides on the built-in theme's colours; null keeps them as they are. */
+  tokens: Record<string, string> | null
+  /** A data URL. Null keeps the built-in logo. */
+  logo: string | null
+  createdAt: string
+  updatedAt: string
+  linkCount: number
+  /** Every site any of its links was opened from. */
+  sites: string[]
+}
+
+export interface StudioLinkRecord {
+  id: string
+  demoId: string
+  alias: string
+  name: string
+  options: LinkOptions
+  placedOn: string
+  createdAt: string
+  updatedAt: string
+  sightings: { origin: string; firstSeen: string; lastSeen: string }[]
+}
+
+export const DEFAULT_LINK_OPTIONS: LinkOptions = {
+  layout: "page",
+  flow: null,
+  autoplay: true,
+  skipOnboarding: true,
+  partnerBranding: true,
+}
+
+/** How long a changed alias keeps redirecting to the link's new one. */
+export const ALIAS_REDIRECT_DAYS = 30
+
+/** Lowercase words joined by hyphens: "TIB Cash flow!" becomes "tib-cash-flow". */
+export function toAlias(name: string): string {
+  return name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48)
+}
+
+export function isValidAlias(alias: string): boolean {
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(alias) && alias.length <= 48
+}
+
+/** The address of a link, relative to the site. */
+export const linkPath = (demoId: string, alias: string) => `/d/${demoId}/${alias}`
