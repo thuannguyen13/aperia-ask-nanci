@@ -15,10 +15,10 @@ Status: proposed, 2026-12-09. Nothing below is built yet.
 ## Goals
 
 1. `ask-nanci.vercel.app` is the only demo URL. Links move to the new system one at a time, and a link already out does not change until it is replaced.
-2. A password-protected `/demos` page lists every theme and every demo link.
+2. A password-protected studio lists every demo, its theme and its links.
 3. A theme is created and edited in the UI, with no deploy.
 4. A demo is a set of options, and presets cover the common shapes.
-5. A short link such as `/d/tib-cash-flow` never changes. Editing its settings updates every place it is shown.
+5. A short link such as `/d/tib/cash-flow` never changes. Editing its settings updates every place it is shown.
 6. Each link records the sites it is displayed on.
 
 Flows stay hand-authored in code. Scopes (carrier, resy) stay in code, because they decide which flows exist.
@@ -28,7 +28,7 @@ Flows stay hand-authored in code. Scopes (carrier, resy) stay in code, because t
 Switching `ask-nanci.vercel.app` to new code in one go changes every link already out, the Webflow embeds included, while people are watching them. Leave the old code serving old links, and add the new system next to it on the same domain.
 
 - **Old links:** `ask-nanci.vercel.app` keeps serving the current `main` build. Every existing URL behaves exactly as it does today.
-- **New links:** the new code deploys from `embed` through the existing `aperia-ask-nanci-embed` project. The `ask-nanci` project sends `/d/*`, `/demos` and `/api/demos/*` to it with rewrites in `vercel.json`. This is the Next.js multi-zone setup, and the new app sets `assetPrefix` so its scripts and styles load from its own deployment.
+- **New links:** the new code deploys from `embed` through the existing `aperia-ask-nanci-embed` project. The `ask-nanci` project sends `/d/*`, the studio and `/api/demos/*` to it with rewrites in `vercel.json`. This is the Next.js multi-zone setup, and the new app sets `assetPrefix` so its scripts and styles load from its own deployment.
 - **The one change to the old side** is that `vercel.json`. Its redeploy rebuilds the same code from `efa60c8`. Note the current production deployment first, so a rollback is one click with no rebuild.
 - **Moving a link:** create a short link with the same settings as an old one, check it, then swap it into its Webflow component. Each swap is one link and can be undone by putting the old URL back.
 - **Retiring the old code** happens last, when no old link is left in the inventory from step 2. That is step 7.
@@ -74,33 +74,62 @@ Replace `ParsedMode` with one `DemoConfig` object. Every entry point produces a 
 
 Check: a table test that every old mode URL in the demo URL list resolves to the expected `DemoConfig`. A test for each new option. A test for each rule in `validateDemoConfig`.
 
-## Step 4: short links and the `/demos` page
+## Step 4: short links and shared storage
 
-- **Route:** `/d/[slug]` loads the stored `DemoConfig` on the server and renders the app with it. A missing slug shows a "demo moved" page.
+- **Route:** `/d/[demo]/[alias]` loads the stored `DemoConfig` on the server and renders the app with it. An unknown alias shows a "demo moved" page. Step 6 sets out how demos and aliases relate.
 - **Editing:** a link follows edits by default. **Freeze** copies the current theme into the link, so later theme edits do not reach it.
-- **`/demos`:** a list of links with name, theme, flow, a **placed on** note, and the **seen on** sites from step 2. Buttons to open, copy, edit, duplicate and delete. A search box finds every link seen on a given site.
+- **Studio data:** the step 6 studio reads and writes demos and links here instead of localStorage. Each link shows the **seen on** sites from step 2.
 - **Old links:** a tab lists the inventory from step 2, with how many are left. A **Convert** button creates a short link with the same settings. Mark an old link replaced once its Webflow component points at the short link.
-- **Password:** `proxy.ts` guards `/demos` and every write under `/api/demos` with one shared password from the `DEMOS_PASSWORD` env var, held in a signed cookie. Short links and the app stay public.
+- **Password:** `proxy.ts` guards the studio and every write under `/api/demos` with one shared password from the `DEMOS_PASSWORD` env var, held in a signed cookie. Short links and the app stay public.
 
-Check: a test that `/api/demos` writes return 401 without the cookie. A test that `/d/[slug]` renders the stored config, and that an unknown slug renders the "moved" page.
+Check: a test that `/api/demos` writes return 401 without the cookie. A test that `/d/[demo]/[alias]` renders the stored config, and that an unknown alias renders the "moved" page.
 
 ## Step 5: themes as data
 
 - **Record:** `{ id, name, logos: { frame, sidebar?, sidebarCollapsed? }, logoOn: "dark" | "light", primary, gradientFrom, gradientTo, accounts? }`.
 - **Runtime:** `useAppTheme` sets the CSS variables from the record on `<html>`, so the `[data-theme]` colour blocks in `globals.css` go away. Theme-specific CSS rules (the Talus logo whitening) become the `logoOn` setting.
-- **No flash:** `/d/[slug]` renders on the server with the theme's variables inline, so the first paint is already branded.
+- **No flash:** `/d/[demo]/[alias]` renders on the server with the theme's variables inline, so the first paint is already branded.
 - **Built-in themes:** the 12 current themes stay in code as records. They load when storage is empty or down, and the editor shows them read-only, with a **Duplicate** button.
 - **Editor:** start from `/generator`, which already edits the `[data-theme]` values and previews them on DS5 components, but ends in a CSS block to paste by hand. Change it to save a theme record instead. Add a logo upload, colours picked from the logo, and the `logoOn` setting.
 
 Check: a screenshot test of each built-in theme before and after the change; they must match. A contrast test that rejects a primary colour failing WCAG AA against white text.
 
-## Step 6: the link builder
+## Step 6: Demo Studio, an index and a page per demo
 
-- Pick a preset, then a theme and the options from step 3. Invalid choices are greyed out with the reason shown.
-- A live preview in an iframe shows exactly what the link will do.
-- **Save** asks for a slug and a **placed on** note, then shows the short link to copy.
+The prototype at `/generator` (branch `demo-studio`) puts themes, the editor and links on three separate tabs. A demo is a theme plus the links made from it, so splitting them makes you hold that relationship in your head. Organise the studio by demo instead.
 
-Check: an end-to-end test that builds a link, opens it, and sees the chosen theme and flow.
+### Model
+
+- **Demo:** one brand or prospect, such as "TIB". It owns one theme (colours, logo, `logoOn`) and the defaults its links start from (layout, onboarding, partner branding, scope).
+- **Link:** one way of playing that demo, such as "cash flow, autoplay, widget". It holds an alias, the step 3 options that differ from the demo's defaults, and a **placed on** note.
+- **Theme edits reach every link in the demo.** The theme editor shows "used by 5 links" before you save, so the reach is visible. A frozen link keeps the theme it had when it was frozen.
+- **Built-in brands are demos from the start.** The 12 current themes appear as demos, with one link per mode already in use, so the studio is useful on day one.
+
+### Alias
+
+- **The alias is the address.** A link's URL is `ask-nanci.vercel.app/d/<demo>/<alias>`, such as `/d/tib/cash-flow`.
+- **Aliases are unique within a demo**, so two demos can both have `cash-flow`.
+- **The alias is filled in from the name, then kept.** Renaming a link does not change its alias, so fixing a typo in the name breaks nothing.
+- **Changing an alias is a separate action.** It warns that the old URL stops working wherever it is placed, and lists the **placed on** and **seen on** sites. The old alias redirects to the new one for 30 days.
+
+### Page 1: the index
+
+One row per demo: logo, name, number of links, sites seen on, last edited. Search filters by name or by site. **New demo** starts from a built-in theme or a blank one. Select a row to open its page.
+
+### Page 2: the demo page
+
+- **Header:** logo, name, a back link to the index.
+- **Theme:** a summary row with the colours and logo. **Edit** opens the token editor in place, with the live preview beside it.
+- **Defaults:** layout, onboarding and partner branding for new links.
+- **Links:** a table with one row per link: alias, flow, layout, placed on, seen on, last edited. **New link** adds a row.
+- **Selecting a link row** expands it into the link's settings: name, alias, the step 3 options, placed on, and a live preview. Row actions are copy, open, duplicate, change alias, freeze and delete.
+
+Check: a test that a duplicate alias within a demo is rejected. A test that renaming a link keeps its alias. A test that a changed alias redirects from the old one. An end-to-end test that creates a demo, adds a link, opens `/d/<demo>/<alias>` and sees the chosen theme and flow.
+
+### Build it in two passes
+
+1. **Prototype, this browser only.** Rebuild `/generator` as the index and the demo page, on localStorage. `/d/<demo>/<alias>` resolves on the client from the same store, so the whole loop can be tried before any storage exists. Nobody else can open those links yet.
+2. **Shared.** Move the same model to the step 2 storage, render `/d/<demo>/<alias>` on the server, and add the password.
 
 ## Step 7: retire the old code
 
@@ -115,9 +144,9 @@ Check: the step 3 table test already covers old URLs on the new code.
 | 1. New links beside old ones | none | small; one config file on the old side |
 | 2. Storage, "seen on", old-link inventory | 1 | small |
 | 3. `DemoConfig` and options | none | large; touches `AppShell` and `AskNanciContext` |
-| 4. Short links and `/demos` | 2, 3 | medium |
+| 4. Short links and shared storage | 2, 3 | medium |
 | 5. Themes as data | 2, 3 | medium |
-| 6. Link builder | 4, 5 | medium |
+| 6. Demo Studio | prototype: none; shared: 4, 5 | medium |
 | 7. Retire the old code | every old link replaced | small |
 
 Steps 4 and 5 can run in parallel.
@@ -126,4 +155,5 @@ Steps 4 and 5 can run in parallel.
 
 1. At the end of a single-flow demo, should the default be stop, loop or a Replay button?
 2. Should a link be able to play several flows in order, such as 13 then 41?
-3. One shared password, or one per person so `/demos` can show who changed a link?
+3. One shared password, or one per person so the studio can show who changed a link?
+4. Should the studio move from `/generator` to `/studio`, with `/generator` redirecting?
