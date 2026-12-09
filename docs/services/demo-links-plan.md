@@ -63,14 +63,17 @@ Replace `ParsedMode` with one `DemoConfig` object. Every entry point produces a 
 | `input` | `free` / `flow-steps` / `hidden` |
 | `end` | `stop` / `loop` / `replay` |
 | `autoplay` | boolean |
+| `startWhen` | `load` / `visible` |
+| `frameBar` | `shown` / `hidden` |
 | `onboarding` | `show` / `skip` / `force` |
 | `partnerBranding` | boolean (today's `brand=generic`) |
 | `scope` | a scope ID or none |
 
-- **Presets:** `full-app`, `single-flow`, `widget`. A preset fills in options, and each option can still be changed.
+- **Presets:** `full-app`, `single-flow`, `widget`, `card`. The `card` preset is the widget with the frame bar hidden, other flows blocked, input hidden, `end: loop` and `startWhen: visible`. A preset fills in options, and each option can still be changed.
 - **Old modes:** each `case` in `parseMode` becomes a preset plus a theme. `?mode=tib&flow=13&autoplay&onboarded` resolves to the same `DemoConfig` it means today.
 - **Invalid combinations:** one `validateDemoConfig` function rejects them, such as `sidebar: hidden` with `input: free` and `otherFlows: blocked`. The builder and the server both call it.
-- **New behaviour:** `sidebar: brand`, `input: flow-steps`, `end: replay` and blocking typed prompts for other flows do not exist yet. Build them here.
+- **New behaviour:** `sidebar: brand`, `input: flow-steps`, `end: replay`, `startWhen: visible`, `frameBar: hidden` and blocking typed prompts for other flows do not exist yet. Build them here.
+- **`startWhen: visible`:** today every autoplay embed starts on page load, so a card below the fold has finished or looped before anyone scrolls to it. The app watches its own frame with an `IntersectionObserver`, which measures against the top page even across origins. It starts the flow when the card comes into view and pauses it when the card leaves.
 
 Check: a table test that every old mode URL in the demo URL list resolves to the expected `DemoConfig`. A test for each new option. A test for each rule in `validateDemoConfig`.
 
@@ -126,6 +129,17 @@ One row per demo: logo, name, number of links, sites seen on, last edited. Searc
 
 Check: a test that a duplicate alias within a demo is rejected. A test that renaming a link keeps its alias. A test that a changed alias redirects from the old one. An end-to-end test that creates a demo, adds a link, opens `/d/<demo>/<alias>` and sees the chosen theme and flow.
 
+### Cards on a marketing page
+
+A marketing page shows several demos as cards, one iframe per card, each playing one flow. The Merchant Money group in Webflow works this way today, with one `concept-embed` URL per card.
+
+- **A card is a link.** Use the `card` preset, so each card plays only its own flow and nothing in it leads elsewhere.
+- **A collection is one placement of cards**, such as "Merchant Money group on the storybrand page". It lists links from any demo, in card order. The studio index gets a **Collections** tab beside the demos.
+- **Embed code per collection.** Each collection gives its card iframes ready to paste, with `loading="lazy"` and the card size set. A later option is one `<script>` that renders the whole collection, so adding or reordering cards needs no Webflow edit. That trades away Webflow control of the card design, so it stays a choice per collection.
+- **Weight.** Every card is a full copy of the app. Six cards load six copies, which is slow on a phone. `loading="lazy"` and `startWhen: visible` keep that to the cards in view. Measure a six-card page on a mid-range phone before adding more.
+
+Check: a test that a `card` link blocks typed prompts for other flows. An end-to-end test that a card below the fold has not started until it is scrolled into view.
+
 ### Build it in two passes
 
 1. **Prototype, this browser only.** Rebuild `/generator` as the index and the demo page, on localStorage. `/d/<demo>/<alias>` resolves on the client from the same store, so the whole loop can be tried before any storage exists. Nobody else can open those links yet.
@@ -157,3 +171,4 @@ Steps 4 and 5 can run in parallel.
 2. Should a link be able to play several flows in order, such as 13 then 41?
 3. One shared password, or one per person so the studio can show who changed a link?
 4. Should the studio move from `/generator` to `/studio`, with `/generator` redirecting?
+5. Should a collection's cards be pasted into Webflow one by one, or rendered by one script the studio controls?
