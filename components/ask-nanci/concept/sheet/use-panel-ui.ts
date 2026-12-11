@@ -1,6 +1,6 @@
 "use client"
 
-import { useSearchParams } from "next/navigation"
+import { useDemoParams } from "@/contexts/DemoParamsContext"
 import { parsePanelUiOption, type PanelUiOption } from "@/lib/ask-nanci/data/panel-ui"
 
 /**
@@ -12,5 +12,5 @@ import { parsePanelUiOption, type PanelUiOption } from "@/lib/ask-nanci/data/pan
  * experiment, not app state, and the layout already sits inside a Suspense boundary.
  */
 export function usePanelUi(): PanelUiOption {
-  return parsePanelUiOption(useSearchParams().get("panelui"))
+  return parsePanelUiOption(useDemoParams().get("panelui"))
 }

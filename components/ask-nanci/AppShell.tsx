@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react"
 import { RotateCcw } from "lucide-react"
-import { useSearchParams } from "next/navigation"
 import Image from "next/image"
 import { useTheme } from "next-themes"
 import { Button } from "aperia-ds5"
 import { AskNanciProvider, useAskNanci } from "@/contexts/AskNanciContext"
+import { useDemoParams } from "@/contexts/DemoParamsContext"
 import { ChatStreamProvider } from "@/contexts/ChatStreamContext"
 import { parseMode, CONCEPT_FLOW_SLUGS, CONCEPT_EMBED_FLOW_LAYOUTS } from "@/lib/ask-nanci/embed-demo-config"
 import { AppFrame, useAppTheme } from "./AppFrame"
@@ -133,7 +133,7 @@ function ConceptContentArea({ children, noSidebar }: { children: React.ReactNode
 // globals.css under [data-theme], logos in data/theme-logos.ts.
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const searchParams = useSearchParams()
+  const searchParams = useDemoParams()
   const { isEmbed, embedVariant, isConceptVersion, catalog, theme, forceOnboarding, intro, scope, onboarded } = parseMode(searchParams.get("mode"))
   const rawFlow = searchParams.get("flow")
   const autoPlayFlow = (rawFlow && CONCEPT_FLOW_SLUGS[rawFlow]) ?? null

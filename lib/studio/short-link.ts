@@ -1,14 +1,21 @@
 import { buildDemoQuery } from "../ask-nanci/demo-link"
 import type { LinkOptions } from "./types"
 
-// What a short link does when opened: where it sends the browser, and which site to
-// record it was opened from.
+// What a short link does when opened: which settings the app plays with, and which
+// site to record it was opened from.
 
-/** The app URL a link opens. Adds `studio=<demo>` only when the demo changes the built-in theme. */
-export function buildLinkDestination(demo: { id: string; target: string; tokens: unknown; logo: string | null }, options: LinkOptions): string {
+type LinkDemo = { id: string; target: string; tokens: unknown; logo: string | null }
+
+/** The app settings a link plays with. Adds `studio=<demo>` only when the demo changes the built-in theme. */
+export function buildLinkQuery(demo: LinkDemo, options: LinkOptions): string {
   const q = buildDemoQuery({ ...options, target: demo.target })
   const studio = demo.tokens || demo.logo ? `studio=${encodeURIComponent(demo.id)}` : ""
-  const query = [q, studio].filter(Boolean).join("&")
+  return [q, studio].filter(Boolean).join("&")
+}
+
+/** The same settings as an app URL, for the studio preview of unsaved changes. */
+export function buildLinkDestination(demo: LinkDemo, options: LinkOptions): string {
+  const query = buildLinkQuery(demo, options)
   return query ? `/?${query}` : "/"
 }
 
