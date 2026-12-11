@@ -37,6 +37,8 @@ beforeEach(() => {
   // Element.scrollTo is unimplemented in jsdom. A test that opts into the node
   // environment (the studio database tests) has no Element at all.
   if (typeof Element !== "undefined" && !Element.prototype.scrollTo) Element.prototype.scrollTo = () => {}
+  // So is scrollIntoView, which the DS Command list calls on its highlighted row.
+  if (typeof Element !== "undefined" && !Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {}
 })
 
 afterEach(() => {

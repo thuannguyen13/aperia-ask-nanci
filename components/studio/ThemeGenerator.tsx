@@ -661,9 +661,10 @@ export function ThemeGenerator({
   const shownLogo = logo ?? (preset === SHADCN_PRESET ? null : getThemeLogos(preset).frame.src)
   const [logoNote, setLogoNote] = useState<string | null>(null)
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | string>("idle")
-  // Saved colours open as they are, so the first seeding is skipped for them.
-  // Switching preset afterwards reseeds as usual.
-  const skipSeed = useRef(!!savedTokens)
+  // Which preset and Reset press the current tokens were seeded for. Saved colours
+  // count as already seeded for the demo's own preset. Keyed rather than a one-shot
+  // flag, because development runs effects twice and a flag only covers the first run.
+  const seededFor = useRef(savedTokens ? `${builtIn}:0` : null)
   const [tokens, setTokens] = useState<Tokens | null>(savedTokens)
   // The values as seeded, so the export can tell an edit from an untouched default.
   const [seeded, setSeeded] = useState<Tokens | null>(savedTokens)
@@ -676,10 +677,9 @@ export function ThemeGenerator({
   // cascade — with :root filling whatever the brand does not set, exactly what the
   // app resolves. The Shadcn preset swaps in the stock values globals.css shadows.
   useEffect(() => {
-    if (skipSeed.current) {
-      skipSeed.current = false
-      return
-    }
+    const key = `${preset}:${seedNonce}`
+    if (seededFor.current === key) return
+    seededFor.current = key
     const probe = document.createElement("div")
     if (preset !== SHADCN_PRESET) probe.dataset.theme = preset
     document.body.appendChild(probe)
@@ -799,7 +799,8 @@ export function ThemeGenerator({
                
                 variant="outline"
                 disabled={!dirty}
-                onClick={() => setSeedNonce((n) => n + 1)}
+                // On the demo's own preset, Reset returns to its saved colours, not the built-in ones.
+                onClick={() => (savedTokens && preset === builtIn ? setTokens(savedTokens) : setSeedNonce((n) => n + 1))}
                 className="focus-visible:border-foreground focus-visible:ring-foreground/20"
               >
                 <RotateCcw className="size-3.5" />
