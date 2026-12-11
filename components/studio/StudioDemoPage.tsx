@@ -24,6 +24,7 @@ export function StudioDemoPage({ id }: { id: string }) {
   const [editingTheme, setEditingTheme] = useState(false)
   const [name, setName] = useState("")
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
 
   useEffect(() => {
     fetchDemo(id).then(
@@ -122,8 +123,21 @@ export function StudioDemoPage({ id }: { id: string }) {
                 {ownTheme ? "Own colours or logo, used by every link below." : `${target.label} colours and logo, used by every link below.`}
               </p>
             </div>
-            {ownTheme && (
-              <Button variant="outline" onClick={async () => { try { setDemo(await updateDemo(demo.id, { tokens: null, logo: null })) } catch (e) { fail(e) } }}>
+            {/* Asks first: it discards the saved colours and logo of every link in the demo at once. */}
+            {ownTheme && confirmReset && (
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-foreground">Drop this demo&apos;s colours and logo from all {links.length} links?</span>
+                <Button
+                  variant="destructive"
+                  onClick={async () => { try { setDemo(await updateDemo(demo.id, { tokens: null, logo: null })); setConfirmReset(false) } catch (e) { fail(e) } }}
+                >
+                  Use {target.label}
+                </Button>
+                <Button variant="outline" onClick={() => setConfirmReset(false)}>Keep</Button>
+              </div>
+            )}
+            {ownTheme && !confirmReset && (
+              <Button variant="outline" onClick={() => setConfirmReset(true)}>
                 <RotateCcw className="size-3.5" />Back to {target.label}
               </Button>
             )}
