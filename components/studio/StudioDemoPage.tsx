@@ -4,12 +4,17 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, Paintbrush, Plus, RotateCcw, Trash2 } from "lucide-react"
-import { Button, Input } from "aperia-ds5"
-import { findDemoTarget } from "@/lib/ask-nanci/demo-link"
+import { toast } from "sonner"
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  Button, Input,
+} from "aperia-ds5"
+import { findDemoTarget, listDemoFlows } from "@/lib/ask-nanci/demo-link"
 import { createLink, deleteDemo, deleteLink, fetchDemo, updateDemo } from "@/lib/studio/client"
 import type { StudioDemo, StudioLinkRecord } from "@/lib/studio/types"
 import { DemoSwatch } from "./DemoSwatch"
-import { LinkRow } from "./LinkRow"
+import { hostOf, LinkSheet } from "./LinkSheet"
+import { StudioRow } from "./StudioRow"
 import { ThemeGenerator } from "./ThemeGenerator"
 
 // A demo's own page: its theme, then its links. Every link shares the theme, so a
@@ -24,7 +29,6 @@ export function StudioDemoPage({ id }: { id: string }) {
   const [editingTheme, setEditingTheme] = useState(false)
   const [name, setName] = useState("")
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [confirmReset, setConfirmReset] = useState(false)
 
   useEffect(() => {
     fetchDemo(id).then(
@@ -76,11 +80,30 @@ export function StudioDemoPage({ id }: { id: string }) {
   }
 
   const remove = async (l: StudioLinkRecord) => {
+    await deleteLink(l.id)
+    setOpenLink(null)
+    setLinks((ls) => ls.filter((x) => x.id !== l.id))
+  }
+
+  // Going back to the built-in theme can be taken back, so it saves at once and
+  // offers Undo instead of asking first.
+  const resetTheme = async () => {
+    const before = { tokens: demo.tokens, logo: demo.logo }
     try {
-      await deleteLink(l.id)
-      setLinks((ls) => ls.filter((x) => x.id !== l.id))
+      setDemo(await updateDemo(demo.id, { tokens: null, logo: null }))
+      toast(`${demo.name} uses the ${target.label} theme`, {
+        action: { label: "Undo", onClick: () => updateDemo(demo.id, before).then(setDemo, fail) },
+      })
     } catch (e) { fail(e) }
   }
+
+  const flows = listDemoFlows(target)
+  const describeLink = (l: StudioLinkRecord) => {
+    const f = l.options.flow ? flows.find((x) => x.slug === l.options.flow) : null
+    return [l.options.layout === "widget" ? "Widget" : "Full page", f ? `${f.num}. ${f.title}` : "Welcome screen"].join(", ")
+  }
+  const placesOf = (l: StudioLinkRecord) => [l.placedOn, ...l.sightings.map((s) => hostOf(s.origin))].filter(Boolean).join(", ") || "Not placed anywhere yet"
+  const editing = links.find((l) => l.id === openLink)
 
   return (
     <div className="min-h-screen bg-background">
@@ -102,15 +125,7 @@ export function StudioDemoPage({ id }: { id: string }) {
             />
             <p className="px-1 text-xs text-muted-foreground">Based on {target.label}. Its links live at /d/{demo.id}/…</p>
           </div>
-          {confirmDelete ? (
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-foreground">Delete {demo.name} and its {links.length} links? Their addresses stop working.</span>
-              <Button variant="destructive" onClick={async () => { try { await deleteDemo(demo.id); router.push("/studio") } catch (e) { fail(e) } }}>Delete</Button>
-              <Button variant="outline" onClick={() => setConfirmDelete(false)}>Keep</Button>
-            </div>
-          ) : (
-            <Button variant="outline" onClick={() => setConfirmDelete(true)}><Trash2 className="size-3.5" />Delete demo</Button>
-          )}
+          <Button variant="outline" onClick={() => setConfirmDelete(true)}><Trash2 className="size-3.5" />Delete demo</Button>
         </header>
 
         {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
@@ -118,26 +133,13 @@ export function StudioDemoPage({ id }: { id: string }) {
         <section className="mt-8 rounded-xl border">
           <div className="flex flex-wrap items-center gap-4 px-4 py-3">
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-semibold text-foreground">Theme</h2>
+              <h2 className="text-sm font-medium text-foreground">Theme</h2>
               <p className="text-xs text-muted-foreground">
                 {ownTheme ? "Own colours or logo, used by every link below." : `${target.label} colours and logo, used by every link below.`}
               </p>
             </div>
-            {/* Asks first: it discards the saved colours and logo of every link in the demo at once. */}
-            {ownTheme && confirmReset && (
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-foreground">Drop this demo&apos;s colours and logo from all {links.length} links?</span>
-                <Button
-                  variant="destructive"
-                  onClick={async () => { try { setDemo(await updateDemo(demo.id, { tokens: null, logo: null })); setConfirmReset(false) } catch (e) { fail(e) } }}
-                >
-                  Use {target.label}
-                </Button>
-                <Button variant="outline" onClick={() => setConfirmReset(false)}>Keep</Button>
-              </div>
-            )}
-            {ownTheme && !confirmReset && (
-              <Button variant="outline" onClick={() => setConfirmReset(true)}>
+            {ownTheme && (
+              <Button variant="outline" onClick={resetTheme}>
                 <RotateCcw className="size-3.5" />Back to {target.label}
               </Button>
             )}
@@ -162,7 +164,7 @@ export function StudioDemoPage({ id }: { id: string }) {
         <section className="mt-8">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold text-foreground">Links</h2>
+              <h2 className="text-sm font-medium text-foreground">Links</h2>
               <p className="text-xs text-muted-foreground">Each link plays the demo one way. Select one to change it.</p>
             </div>
             <Button variant="outline" onClick={addLink}><Plus className="size-3.5" />New link</Button>
@@ -172,21 +174,45 @@ export function StudioDemoPage({ id }: { id: string }) {
           ) : (
             <div className="mt-3 divide-y overflow-hidden rounded-xl border">
               {links.map((l) => (
-                <LinkRow
-                  key={l.id + l.updatedAt}
-                  demo={demo}
-                  link={l}
-                  open={openLink === l.id}
-                  onToggle={() => setOpenLink((o) => (o === l.id ? null : l.id))}
-                  onSaved={(saved) => setLinks((ls) => ls.map((x) => (x.id === saved.id ? saved : x)))}
-                  onDuplicate={() => duplicate(l)}
-                  onDelete={() => remove(l)}
+                <StudioRow
+                  key={l.id}
+                  title={l.name}
+                  description={`/d/${demo.id}/${l.alias}, ${describeLink(l)}`}
+                  meta={[placesOf(l)]}
+                  onSelect={() => setOpenLink(l.id)}
                 />
               ))}
             </div>
           )}
         </section>
       </div>
+
+      {editing && (
+        <LinkSheet
+          key={editing.id}
+          demo={demo}
+          link={editing}
+          onClose={() => setOpenLink(null)}
+          onSaved={(saved) => setLinks((ls) => ls.map((x) => (x.id === saved.id ? saved : x)))}
+          onDuplicate={() => duplicate(editing)}
+          onDelete={() => remove(editing)}
+        />
+      )}
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {demo.name}?</AlertDialogTitle>
+            <AlertDialogDescription>Its {links.length} links stop working at once, wherever they are placed.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={async () => { try { await deleteDemo(demo.id); router.push("/studio") } catch (e) { fail(e) } }}>
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

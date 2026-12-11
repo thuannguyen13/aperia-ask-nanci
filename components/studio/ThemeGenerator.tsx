@@ -1,12 +1,12 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Check, Code, Copy, ImageUp, MessageSquare, Pipette, RotateCcw, Save, SquarePen } from "lucide-react"
+import { Check, Code, Copy, MessageSquare, Pipette, RotateCcw, Save, SquarePen } from "lucide-react"
 import {
-  Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, AlertDescription, AlertTitle, Avatar, AvatarFallback, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator, Button, Calendar, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Command, CommandGroup, CommandInput, CommandItem, CommandList, Input, Label, Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious, Progress, RadioGroup, RadioGroupItem, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Slider, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs, TabsList, TabsTrigger, Textarea, Toggle, ToggleGroup, ToggleGroupItem,
+  Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, AlertDescription, AlertTitle, Avatar, AvatarFallback, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator, Button, Calendar, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Command, CommandGroup, CommandInput, CommandItem, CommandList, Field, FieldDescription, FieldLabel, Input, Label, Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious, Progress, RadioGroup, RadioGroupItem, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Slider, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs, TabsList, TabsTrigger, Textarea, Toggle, ToggleGroup, ToggleGroupItem,
 } from "aperia-ds5"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "aperia-ds5"
-import { Control } from "@/components/charts/controls"
+import { LogoPicker } from "./LogoPicker"
 import { createColorResolver } from "@/lib/ask-nanci/resolve-color"
 import { THEME_IDS, getThemeLogos, type ThemeId } from "@/lib/ask-nanci/data/theme-logos"
 import { pickBrandColor, deriveBrandTokens } from "@/lib/ask-nanci/logo-color"
@@ -153,29 +153,31 @@ function buildCss(name: string, t: Tokens) {
 }
 
 // ── Token editor row ───────────────────────────────────────────────────────────
+// Local component: no aperia-ds5 page covers a colour picker. The swatch is a DS Button
+// named for screen readers, 36px to see and to tap; it opens the browser's colour input.
 
 function TokenRow({
   label, hint, value, onChange,
 }: { label: string; hint?: string; value: string; onChange: (hex: string) => void }) {
+  const input = useRef<HTMLInputElement>(null)
   return (
-    <label className="flex cursor-pointer items-center gap-3 rounded-md px-2 -mx-2 py-1.5  hover:bg-muted/50">
-      <span
-        className="relative size-6 shrink-0 rounded-md ring-1 ring-inset ring-black/10"
+    <div className="flex items-center gap-3 py-1">
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        aria-label={`${label} colour, ${value}`}
+        onClick={() => input.current?.click()}
+        className="size-9 shrink-0 p-0"
         style={{ background: value }}
-      >
-        <input
-          type="color"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="absolute inset-0 size-full cursor-pointer opacity-0"
-        />
-      </span>
+      />
+      <input ref={input} type="color" value={value} onChange={(e) => onChange(e.target.value)} className="sr-only" tabIndex={-1} aria-hidden />
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-medium text-foreground">{label}</span>
-        {hint && <span className="block truncate text-[10px] text-muted-foreground">{hint}</span>}
+        {hint && <span className="block truncate text-xs text-muted-foreground">{hint}</span>}
       </span>
-      <span className="font-mono text-[10px] text-muted-foreground">{value}</span>
-    </label>
+      <span className="font-mono text-xs text-muted-foreground">{value}</span>
+    </div>
   )
 }
 
@@ -192,7 +194,7 @@ function TokenPanel({
         <section key={group.title}>
           <h2 className="text-sm font-semibold text-foreground">{group.title}</h2>
           {group.title === "Brand" && (
-            <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+            <p className="mt-1 text-xs leading-snug text-muted-foreground">
               The main tokens for a brand theme: start here. The groups
               below fine-tune the rest of the palette.
             </p>
@@ -289,7 +291,7 @@ function Wall({ vars, logo, name }: { vars: React.CSSProperties; logo: string | 
             <div className="flex flex-col items-center gap-1.5 text-center">
               <div className="size-7 rounded-lg" style={{ background: "var(--primary)" }} />
               <span className="text-sm font-medium">Ask Nanci</span>
-              <span className="text-[10px] text-muted-foreground">Each flow demonstrates a distinct AI + panel UX.</span>
+              <span className="text-xs text-muted-foreground">Each flow demonstrates a distinct AI + panel UX.</span>
             </div>
             <div className="flex w-full max-w-md shrink-0 items-center gap-2">
               <div className="flex h-8 flex-1 items-center rounded-lg border border-ring px-2.5 ring-3 ring-ring/50">
@@ -298,7 +300,7 @@ function Wall({ vars, logo, name }: { vars: React.CSSProperties; logo: string | 
               <Button>Ask</Button>
             </div>
             <div className="flex w-full max-w-md flex-col gap-2">
-              <span className="text-[9px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
+              <span className="text-xs font-medium text-muted-foreground">
                 Merchant money questions
               </span>
               <div className="grid grid-cols-2 gap-2.5">
@@ -311,28 +313,28 @@ function Wall({ vars, logo, name }: { vars: React.CSSProperties; logo: string | 
                   <div key={c.num} className="flex flex-col gap-1.5 rounded-xl border bg-card p-3 text-card-foreground">
                     <div className="flex items-center justify-between gap-1">
                       <div className="flex min-w-0 items-center gap-1.5">
-                        <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-muted text-[9px] font-semibold text-muted-foreground">
+                        <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
                           {c.num}
                         </span>
-                        <span className="truncate text-[11px] font-semibold">{c.title}</span>
+                        <span className="truncate text-xs font-semibold">{c.title}</span>
                       </div>
                       <span
-                        className="shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-semibold"
+                        className="shrink-0 rounded-full px-1.5 py-0.5 text-xs font-semibold"
                         style={{ background: "var(--secondary)", color: "var(--secondary-foreground)" }}
                       >
                         {c.badge}
                       </span>
                     </div>
-                    <span className="text-[10px] leading-snug text-muted-foreground">{c.desc}</span>
+                    <span className="text-xs leading-snug text-muted-foreground">{c.desc}</span>
                     {c.primary ? (
                       <div
-                        className="mt-auto rounded-md px-2 py-1 text-center text-[10px] font-medium"
+                        className="mt-auto rounded-md px-2 py-1 text-center text-xs font-medium"
                         style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
                       >
                         Simulate login
                       </div>
                     ) : (
-                      <div className="mt-auto rounded-md border px-2 py-1 text-center text-[10px] font-medium">
+                      <div className="mt-auto rounded-md border px-2 py-1 text-center text-xs font-medium">
                         Try it
                       </div>
                     )}
@@ -577,7 +579,7 @@ function Wall({ vars, logo, name }: { vars: React.CSSProperties; logo: string | 
                   style={{ background: `var(--chart-${n})` }}
                 />
               ))}
-              <span className="ml-1 text-[10px] text-muted-foreground">chart-1..6</span>
+              <span className="ml-1 text-xs text-muted-foreground">chart-1..6</span>
             </div>
 
             {/* Five series stacked — one ramp slot each, like a stacked bar chart. */}
@@ -604,7 +606,7 @@ function Wall({ vars, logo, name }: { vars: React.CSSProperties; logo: string | 
               />
               <div className="flex flex-col gap-1">
                 {["In-person", "Online", "Keyed", "Wallet", "ACH"].map((name, i) => (
-                  <div key={name} className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                  <div key={name} className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="size-2 rounded-[2px]" style={{ background: `var(--chart-${i + 1})` }} />
                     {name}
                   </div>
@@ -726,16 +728,6 @@ export function ThemeGenerator({
   const edit = (key: string) => (hexValue: string) =>
     setTokens((prev) => (prev ? { ...prev, [key]: hexValue } : prev))
 
-  const uploadLogo = (file: File | undefined) => {
-    if (!file) return
-    const reader = new FileReader()
-    reader.onload = () => {
-      setLogo(String(reader.result))
-      setLogoNote(null)
-    }
-    reader.readAsDataURL(file)
-  }
-
   const useLogoColors = async () => {
     if (!shownLogo) return
     const color = await pickBrandColor(shownLogo)
@@ -762,7 +754,8 @@ export function ThemeGenerator({
     <div>
         <div className="sticky top-0 z-20 border-b bg-background/85 px-6 py-4 backdrop-blur">
           <div className="flex flex-wrap items-end gap-x-8 gap-y-5 pb-5">
-            <Control label="Preset">
+            <Field className="w-auto">
+              <FieldLabel>Preset</FieldLabel>
               <Select value={preset} onValueChange={(v) => setPreset(v as ThemeId | typeof SHADCN_PRESET)}>
                 <SelectTrigger className="w-44 bg-background focus-visible:border-foreground focus-visible:ring-foreground/20"><SelectValue /></SelectTrigger>
                 <SelectContent position="popper" align="start">
@@ -770,29 +763,26 @@ export function ThemeGenerator({
                   {THEME_IDS.map((id) => <SelectItem key={id} value={id}>{id}</SelectItem>)}
                 </SelectContent>
               </Select>
-            </Control>
-            <Control label="Theme name">
+            </Field>
+            <Field className="w-auto">
+              <FieldLabel>Theme name</FieldLabel>
               <Input
                 value={themeName}
                 onChange={(e) => setThemeName(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
                 className="h-8 w-72 font-mono text-xs focus-visible:border-foreground focus-visible:ring-foreground/20"
               />
-            </Control>
-            <Control label="Logo" note={logoNote ?? undefined}>
-              <div className="flex items-center gap-2">
-                <Button variant="outline" asChild className="focus-visible:border-foreground focus-visible:ring-foreground/20">
-                  <label className="cursor-pointer">
-                    <ImageUp className="size-3.5" />
-                    Upload
-                    <input type="file" accept="image/*" className="sr-only" onChange={(e) => uploadLogo(e.target.files?.[0])} />
-                  </label>
-                </Button>
+            </Field>
+            <Field className="w-auto">
+              <FieldLabel>Logo</FieldLabel>
+              <div className="flex items-start gap-2">
+                <LogoPicker onPick={(dataUrl) => { setLogo(dataUrl); setLogoNote(null) }} />
                 <Button variant="outline" disabled={!shownLogo} onClick={useLogoColors} className="focus-visible:border-foreground focus-visible:ring-foreground/20">
                   <Pipette className="size-3.5" />
                   Colours from logo
                 </Button>
               </div>
-            </Control>
+              {logoNote && <FieldDescription>{logoNote}</FieldDescription>}
+            </Field>
             <div className="ml-auto flex items-center gap-2">
               {/* Discards every edit by re-seeding the same preset; inert while clean. */}
               <Button
@@ -820,7 +810,7 @@ export function ThemeGenerator({
                       Paste into app/globals.css, then add the logo in theme-logos.ts.
                     </DialogDescription>
                   </DialogHeader>
-                  <pre className="max-h-[60vh] overflow-auto rounded-lg border bg-muted/40 p-4 font-mono text-[11px] leading-relaxed text-foreground">
+                  <pre className="max-h-[60vh] overflow-auto rounded-lg border bg-muted/40 p-4 font-mono text-xs leading-relaxed text-foreground">
                     {css}
                   </pre>
                   <DialogFooter>
