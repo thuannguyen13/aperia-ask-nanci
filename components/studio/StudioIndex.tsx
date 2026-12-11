@@ -6,9 +6,8 @@ import { Plus, Search } from "lucide-react"
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldDescription, FieldLabel, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "aperia-ds5"
 import { DEMO_TARGETS, findDemoTarget } from "@/lib/ask-nanci/demo-link"
 import { createDemo, fetchDemos } from "@/lib/studio/client"
-import type { StudioDemo } from "@/lib/studio/types"
+import { formatOrigin, type StudioDemo } from "@/lib/studio/types"
 import { DemoSwatch } from "./DemoSwatch"
-import { hostOf } from "./LinkSheet"
 import { StudioRow } from "./StudioRow"
 
 // The studio's first page: one row per demo. Select a row to open its page.
@@ -114,7 +113,7 @@ export function StudioIndex() {
                 description={`/d/${d.id}${findDemoTarget(d.target).label !== d.name ? `, based on ${findDemoTarget(d.target).label}` : ""}${d.tokens || d.logo ? ", own theme" : ""}`}
                 meta={[
                   `${d.linkCount} ${d.linkCount === 1 ? "link" : "links"}`,
-                  d.sites.length ? d.sites.map(hostOf).join(", ") : "Not seen anywhere yet",
+                  d.sites.length ? d.sites.map(formatOrigin).join(", ") : "Not seen anywhere yet",
                   formatDate(d.updatedAt),
                 ]}
               />

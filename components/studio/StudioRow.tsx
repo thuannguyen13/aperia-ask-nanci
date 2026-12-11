@@ -8,15 +8,14 @@ import { ChevronRight } from "lucide-react"
 import { Button } from "aperia-ds5"
 
 export function StudioRow({
-  media, title, description, meta = [], href, onSelect,
+  media, title, description, meta = [], href,
 }: {
   media?: React.ReactNode
   title: string
   description?: string
   /** Short facts shown at the end of the row on wide screens. */
   meta?: string[]
-  href?: string
-  onSelect?: () => void
+  href: string
 }) {
   const body = (
     <>
@@ -32,9 +31,5 @@ export function StudioRow({
     </>
   )
   const className = "h-auto w-full justify-start gap-4 rounded-none p-4"
-  return href ? (
-    <Button variant="ghost" asChild className={className}><Link href={href}>{body}</Link></Button>
-  ) : (
-    <Button variant="ghost" onClick={onSelect} className={className}>{body}</Button>
-  )
+  return <Button variant="ghost" asChild className={className}><Link href={href}>{body}</Link></Button>
 }

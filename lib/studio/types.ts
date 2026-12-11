@@ -55,3 +55,9 @@ export function isValidAlias(alias: string): boolean {
 
 /** The address of a link, relative to the site. */
 export const linkPath = (demoId: string, alias: string) => `/d/${demoId}/${alias}`
+
+/** Where a link's editor lives in the studio. It mirrors the short link's own path. */
+export const editorPath = (demoId: string, alias: string) => `/studio/${demoId}/${alias}`
+
+/** A sighting origin as people read it: the host alone, or "direct". */
+export const formatOrigin = (origin: string) => (origin === "direct" ? "Direct (typed or pasted)" : origin.replace(/^https?:\/\//, ""))

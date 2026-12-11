@@ -10,10 +10,9 @@ import {
   Button, Input,
 } from "aperia-ds5"
 import { findDemoTarget, listDemoFlows } from "@/lib/ask-nanci/demo-link"
-import { createLink, deleteDemo, deleteLink, fetchDemo, updateDemo } from "@/lib/studio/client"
-import type { StudioDemo, StudioLinkRecord } from "@/lib/studio/types"
+import { createLink, deleteDemo, fetchDemo, updateDemo } from "@/lib/studio/client"
+import { editorPath, formatOrigin, type StudioDemo, type StudioLinkRecord } from "@/lib/studio/types"
 import { DemoSwatch } from "./DemoSwatch"
-import { hostOf, LinkSheet } from "./LinkSheet"
 import { StudioRow } from "./StudioRow"
 import { ThemeGenerator } from "./ThemeGenerator"
 
@@ -25,7 +24,6 @@ export function StudioDemoPage({ id }: { id: string }) {
   const [demo, setDemo] = useState<StudioDemo | null>(null)
   const [links, setLinks] = useState<StudioLinkRecord[]>([])
   const [error, setError] = useState<string | null>(null)
-  const [openLink, setOpenLink] = useState<string | null>(null)
   const [editingTheme, setEditingTheme] = useState(false)
   const [name, setName] = useState("")
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -63,26 +61,8 @@ export function StudioDemoPage({ id }: { id: string }) {
     while (taken.has(`link-${n}`)) n++
     try {
       const link = await createLink(demo.id, { name: `Link ${n}`, alias: `link-${n}` })
-      setLinks((ls) => [...ls, link])
-      setOpenLink(link.id)
+      router.push(editorPath(demo.id, link.alias))
     } catch (e) { fail(e) }
-  }
-
-  const duplicate = async (l: StudioLinkRecord) => {
-    const taken = new Set(links.map((x) => x.alias))
-    let alias = `${l.alias}-copy`
-    for (let i = 2; taken.has(alias); i++) alias = `${l.alias}-copy-${i}`
-    try {
-      const copy = await createLink(demo.id, { name: `${l.name} copy`, alias, options: l.options })
-      setLinks((ls) => [...ls, copy])
-      setOpenLink(copy.id)
-    } catch (e) { fail(e) }
-  }
-
-  const remove = async (l: StudioLinkRecord) => {
-    await deleteLink(l.id)
-    setOpenLink(null)
-    setLinks((ls) => ls.filter((x) => x.id !== l.id))
   }
 
   // Going back to the built-in theme can be taken back, so it saves at once and
@@ -102,8 +82,9 @@ export function StudioDemoPage({ id }: { id: string }) {
     const f = l.options.flow ? flows.find((x) => x.slug === l.options.flow) : null
     return [l.options.layout === "widget" ? "Widget" : "Full page", f ? `${f.num}. ${f.title}` : "Welcome screen"].join(", ")
   }
-  const placesOf = (l: StudioLinkRecord) => [l.placedOn, ...l.sightings.map((s) => hostOf(s.origin))].filter(Boolean).join(", ") || "Not placed anywhere yet"
-  const editing = links.find((l) => l.id === openLink)
+  // The team's own note wins; the recorded sites fill in when nobody wrote one.
+  const placesOf = (l: StudioLinkRecord) =>
+    l.placedOn || (l.sightings.length ? `Opened from ${l.sightings.map((s) => formatOrigin(s.origin)).join(", ")}` : "—")
 
   return (
     <div className="min-h-screen bg-background">
@@ -179,25 +160,13 @@ export function StudioDemoPage({ id }: { id: string }) {
                   title={l.name}
                   description={`/d/${demo.id}/${l.alias}, ${describeLink(l)}`}
                   meta={[placesOf(l)]}
-                  onSelect={() => setOpenLink(l.id)}
+                  href={editorPath(demo.id, l.alias)}
                 />
               ))}
             </div>
           )}
         </section>
       </div>
-
-      {editing && (
-        <LinkSheet
-          key={editing.id}
-          demo={demo}
-          link={editing}
-          onClose={() => setOpenLink(null)}
-          onSaved={(saved) => setLinks((ls) => ls.map((x) => (x.id === saved.id ? saved : x)))}
-          onDuplicate={() => duplicate(editing)}
-          onDelete={() => remove(editing)}
-        />
-      )}
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
