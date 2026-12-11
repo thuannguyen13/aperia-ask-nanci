@@ -1,6 +1,7 @@
 import js from "@eslint/js"
 import tseslint from "typescript-eslint"
 import reactHooks from "eslint-plugin-react-hooks"
+import { APERIA_APP_SYNTAX, STUDIO_FILES } from "./eslint.aperia-app.mjs"
 
 // Flat config (ESLint 9). typescript-eslint drives TS/TSX; react-hooks guards
 // hook usage. eslint-config-next isn't flat-compatible here, so this is a direct,
@@ -26,4 +27,6 @@ export default tseslint.config(
       "react-hooks/set-state-in-effect": "warn",
     },
   },
+  // The aperia-ds5 app guidance, on Demo Studio only. Read-when **building Aperia app UI**.
+  { files: STUDIO_FILES, rules: { "no-restricted-syntax": ["error", ...APERIA_APP_SYNTAX] } },
 )
