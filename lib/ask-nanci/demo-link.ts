@@ -1,4 +1,4 @@
-import { FLOW_DEFS, type FlowDef } from "./data/flows.concept"
+import { CONCEPT_SCRIPTED_CONVERSATIONS, FLOW_DEFS, type FlowDef } from "./data/flows.concept"
 import type { FlowScope } from "./data/flow-scopes"
 import type { ThemeId } from "./data/theme-logos"
 
@@ -58,6 +58,19 @@ export function findDemoTarget(id: string): DemoTarget {
 /** The flows a link to this brand can open on: a scoped brand shows only its own. */
 export function listDemoFlows(target: DemoTarget): FlowDef[] {
   return FLOW_DEFS.filter((f) => f.slug && (f.scope ?? null) === target.scope)
+}
+
+/** The panels that read `?brand=generic`. */
+const PARTNER_OFFER_PANELS = new Set(["credit-card-offer", "business-loan-offer"])
+
+function opensPartnerOffer(flow: FlowDef): boolean {
+  const keys = [flow.key, ...(flow.followups ?? []), ...(flow.altEntries ?? []).map((e) => e.key)]
+  return keys.some((k) => CONCEPT_SCRIPTED_CONVERSATIONS[k]?.some((turn) => turn.panel && PARTNER_OFFER_PANELS.has(turn.panel)))
+}
+
+/** Whether partner branding changes anything on a link. The welcome screen leads to every flow of the brand. */
+export function hasPartnerOffer(target: DemoTarget, flow: string | null): boolean {
+  return listDemoFlows(target).some((f) => (flow === null || f.slug === flow) && opensPartnerOffer(f))
 }
 
 /** The query string for a link, without the leading `?`. */

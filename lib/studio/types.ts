@@ -41,7 +41,7 @@ export const DEFAULT_LINK_OPTIONS: LinkOptions = {
   flow: null,
   autoplay: true,
   skipOnboarding: true,
-  partnerBranding: true,
+  partnerBranding: false,
 }
 
 /** How long an old address keeps redirecting, after a link's alias or a demo's id changes. */

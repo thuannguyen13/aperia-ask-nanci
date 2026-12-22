@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import type { LinkOptions, StudioDemo, StudioLinkRecord } from "@/lib/studio/types"
+import { DEFAULT_LINK_OPTIONS, type LinkOptions, type StudioDemo, type StudioLinkRecord } from "@/lib/studio/types"
 import { LinkDialog } from "./LinkDialog"
 
 const demo: StudioDemo = {
@@ -63,6 +63,18 @@ describe("LinkDialog", () => {
     expect(calls()).toEqual([])
     press("Save Changes")
     await waitFor(() => expect(calls()).toMatchObject([{ body: { options: { ...options, skipOnboarding: true } } }]))
+  })
+
+  it("offers partner branding only where an offer shows it, and starts it unticked", () => {
+    stubFetch()
+    const on = (flow: string | null) => ({ name: "Offer", alias: "offer", options: { ...DEFAULT_LINK_OPTIONS, flow } })
+    const { unmount } = render(<LinkDialog demo={demo} start={on("20")} onSaved={() => {}} onClose={() => {}} />)
+    const branding = screen.getByRole("checkbox", { name: "Partner Branding in Offers" })
+    expect(branding.getAttribute("aria-checked")).toBe("false")
+    expect(screen.getByText(/Citi or Mastercard name and logo/)).toBeTruthy()
+    unmount()
+    render(<LinkDialog demo={demo} start={on("13")} onSaved={() => {}} onClose={() => {}} />)
+    expect(screen.queryByRole("checkbox", { name: "Partner Branding in Offers" })).toBeNull()
   })
 
   it("stays open with what was typed when the save is refused", async () => {

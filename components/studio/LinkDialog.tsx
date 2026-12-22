@@ -5,7 +5,7 @@ import {
   Alert, AlertDescription, Checkbox, Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel, Input, RadioGroup, RadioGroupItem,
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "aperia-ds5"
-import { findDemoTarget, listDemoFlows, type DemoLayout } from "@/lib/ask-nanci/demo-link"
+import { findDemoTarget, hasPartnerOffer, listDemoFlows, type DemoLayout } from "@/lib/ask-nanci/demo-link"
 import { createLink, updateLink } from "@/lib/studio/client"
 import { buildLinkDestination } from "@/lib/studio/short-link"
 import { DEFAULT_LINK_OPTIONS, REDIRECT_DAYS, cleanAliasInput, isValidAlias, linkPath, listPlaces, toAlias, type LinkOptions, type StudioDemo, type StudioLinkRecord } from "@/lib/studio/types"
@@ -138,10 +138,15 @@ export function LinkDialog({
                 {autoplays && <FieldDescription>Autoplay always skips onboarding.</FieldDescription>}
               </FieldContent>
             </Field>
-            <Field orientation="horizontal">
-              <Checkbox id="link-branding" checked={options.partnerBranding} onCheckedChange={(v) => set({ partnerBranding: v === true })} />
-              <FieldLabel htmlFor="link-branding">Partner Branding in Offers</FieldLabel>
-            </Field>
+            {hasPartnerOffer(target, options.flow) && (
+              <Field orientation="horizontal">
+                <Checkbox id="link-branding" aria-describedby="link-branding-hint" checked={options.partnerBranding} onCheckedChange={(v) => set({ partnerBranding: v === true })} />
+                <FieldContent>
+                  <FieldLabel htmlFor="link-branding">Partner Branding in Offers</FieldLabel>
+                  <FieldDescription id="link-branding-hint">Shows the Citi or Mastercard name and logo on financing offers. Otherwise, offers are unbranded.</FieldDescription>
+                </FieldContent>
+              </Field>
+            )}
           </FieldGroup>
         </FieldGroup>
 

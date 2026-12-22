@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildDemoQuery, buildDemoUrl, DEMO_TARGETS, listDemoFlows, type DemoLinkOptions } from "./demo-link"
+import { buildDemoQuery, buildDemoUrl, DEMO_TARGETS, findDemoTarget, hasPartnerOffer, listDemoFlows, type DemoLinkOptions } from "./demo-link"
 import { parseMode } from "./embed-demo-config"
 import { CONCEPT_FLOW_SLUGS } from "./data/flows.concept"
 
@@ -47,5 +47,19 @@ describe("DEMO_TARGETS", () => {
     const flows = listDemoFlows(t)
     expect(flows.length).toBeGreaterThan(0)
     for (const f of flows) expect(CONCEPT_FLOW_SLUGS[f.slug!]).toBe(f.key)
+  })
+})
+
+describe("hasPartnerOffer", () => {
+  const offerFlows = (id: string) => listDemoFlows(findDemoTarget(id)).map((f) => f.slug!).filter((slug) => hasPartnerOffer(findDemoTarget(id), slug))
+
+  it("finds the flows that open a financing offer, including through a follow-up", () => {
+    expect(offerFlows("tib")).toEqual(["20", "21"])
+    expect(offerFlows("carrier")).toEqual(["45"])
+  })
+
+  it("counts the welcome screen only when one of the brand's flows has an offer", () => {
+    expect(hasPartnerOffer(findDemoTarget("tib"), null)).toBe(true)
+    expect(hasPartnerOffer(findDemoTarget("resy"), null)).toBe(false)
   })
 })
