@@ -194,7 +194,7 @@ export function StudioDemoPage({ id, tab: startTab = "theme", linkAlias }: { id:
 
       {editing?.kind === "demo" && <DemoDialog demo={demo} places={places} onSave={saveDetails} onClose={close} />}
       {editing?.kind === "theme" && (
-        <ThemeGenerator name={demo.id} preset={target.theme} builtInLabel={target.label} tokens={demo.tokens} logo={demo.logo} onSave={saveTheme} onClose={close} />
+        <ThemeGenerator name={demo.id} preset={target.theme} tokens={demo.tokens} logo={demo.logo} onSave={saveTheme} onClose={close} />
       )}
       {editing?.kind === "link" && <LinkDialog demo={demo} link={editing.link} start={editing.start} onSaved={keepLink} onClose={close} />}
       {editing?.kind === "delete-demo" && (

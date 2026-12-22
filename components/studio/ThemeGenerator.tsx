@@ -1,9 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Check, Code, Copy, MessageSquare, Pipette, RotateCcw, SquarePen, Undo2 } from "lucide-react"
+import { Check, Copy, MessageSquare, Pipette, RotateCcw, SquarePen } from "lucide-react"
 import {
-  Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, AlertDescription, AlertTitle, Avatar, AvatarFallback, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator, Button, Calendar, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Command, CommandGroup, CommandInput, CommandItem, CommandList, Field, FieldDescription, FieldLabel, Input, Label, Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious, Progress, RadioGroup, RadioGroupItem, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Slider, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs, TabsList, TabsTrigger, Textarea, Toggle, ToggleGroup, ToggleGroupItem,
+  Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, AlertDescription, AlertTitle, Avatar, AvatarFallback, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator, Button, Calendar, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Command, CommandGroup, CommandInput, CommandItem, CommandList, Field, FieldLabel, Input, Label, Popover, PopoverAnchor, PopoverContent, Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious, Progress, RadioGroup, RadioGroupItem, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Slider, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs, TabsList, TabsTrigger, Textarea, Toggle, ToggleGroup, ToggleGroupItem,
 } from "aperia-ds5"
 import { EditDialog } from "./EditDialog"
 import { LogoPicker } from "./LogoPicker"
@@ -646,14 +646,13 @@ function Wall({ vars, logo, name }: { vars: React.CSSProperties; logo: string | 
 /**
  * The theme editor, a dialog over the demo's Theme tab. Opens on a demo's own colours
  * when it has them, otherwise on its built-in theme. Nothing is saved before Save
- * Changes, going back to the built-in theme included.
+ * Changes, a Reset to the built-in theme included.
  */
 export function ThemeGenerator({
-  name, preset: builtIn, builtInLabel, tokens: savedTokens, logo: savedLogo, onSave, onClose,
+  name, preset: builtIn, tokens: savedTokens, logo: savedLogo, onSave, onClose,
 }: {
   name: string
   preset: ThemeId
-  builtInLabel: string
   tokens: Tokens | null
   logo: string | null
   /** Receives every token, or null for both when the demo goes back to its built-in theme. */
@@ -666,16 +665,17 @@ export function ThemeGenerator({
   const [logo, setLogo] = useState<string | null>(savedLogo)
   const shownLogo = logo ?? (preset === SHADCN_PRESET ? null : getThemeLogos(preset).frame.src)
   const [logoNote, setLogoNote] = useState<string | null>(null)
-  // Set by "Back to <built-in>" and cleared by the next edit.
+  // Set by Reset and cleared by the next edit.
   const [usesBuiltIn, setUsesBuiltIn] = useState(false)
-  const [showsCss, setShowsCss] = useState(false)
+  const [view, setView] = useState<"preview" | "css">("preview")
   // Which preset and Reset press the current tokens were seeded for. Saved colours
   // count as already seeded for the demo's own preset. Keyed rather than a one-shot
   // flag, because development runs effects twice and a flag only covers the first run.
-  const seededFor = useRef(savedTokens ? `${builtIn}:0` : null)
-  const [tokens, setTokens] = useState<Tokens | null>(savedTokens)
+  const savedInFull = !!savedTokens && ALL_TOKENS.every((k) => savedTokens[k])
+  const seededFor = useRef(savedInFull ? `${builtIn}:0` : null)
+  const [tokens, setTokens] = useState<Tokens | null>(savedInFull ? savedTokens : null)
   // The values as seeded, so the export can tell an edit from an untouched default.
-  const [seeded, setSeeded] = useState<Tokens | null>(savedTokens)
+  const [seeded, setSeeded] = useState<Tokens | null>(savedInFull ? savedTokens : null)
   // Bumped by the Reset button to re-run the seeding effect on the same preset.
   const [seedNonce, setSeedNonce] = useState(0)
   const [copied, setCopied] = useState(false)
@@ -687,6 +687,7 @@ export function ThemeGenerator({
   useEffect(() => {
     const key = `${preset}:${seedNonce}`
     if (seededFor.current === key) return
+    const opening = seededFor.current === null
     seededFor.current = key
     const probe = document.createElement("div")
     if (preset !== SHADCN_PRESET) probe.dataset.theme = preset
@@ -708,14 +709,16 @@ export function ThemeGenerator({
       ? resolver.toHex(gradient[2])
       : resolver.toHex(`color-mix(in oklab, ${next.primary} 12%, white)`)
 
+    // A demo saved with only some colours takes the rest from its built-in theme.
+    if (opening && savedTokens) Object.assign(next, savedTokens)
     setTokens(next)
     setSeeded(next)
     resolver.dispose()
     probe.remove()
-  }, [preset, seedNonce])
+  }, [preset, seedNonce, savedTokens])
 
   const colorsUnsaved = savedTokens
-    ? !!tokens && ALL_TOKENS.some((k) => tokens[k] !== savedTokens[k])
+    ? !!tokens && ALL_TOKENS.some((k) => tokens[k] !== (savedTokens[k] ?? seeded?.[k]))
     : preset !== builtIn || (!!tokens && !!seeded && ALL_TOKENS.some((k) => tokens[k] !== seeded[k]))
   const hasOwnTheme = !!(savedTokens || savedLogo)
   const unsaved = colorsUnsaved || logo !== savedLogo || (usesBuiltIn && hasOwnTheme)
@@ -732,7 +735,7 @@ export function ThemeGenerator({
       toolbar.current?.scrollIntoView({ block: "end" })
     })
     return () => cancelAnimationFrame(frame)
-  }, [ready, showsCss])
+  }, [ready, view])
 
   if (!tokens || !seeded) return null
 
@@ -754,24 +757,13 @@ export function ThemeGenerator({
     setTokens((prev) => (prev ? { ...prev, [key]: hexValue } : prev))
   }
 
-  const goBackToBuiltIn = () => {
+  // Returns to the built-in theme. Cancel is the way back to what the demo has saved.
+  const reset = () => {
     setPreset(builtIn)
     setSeedNonce((n) => n + 1)
     setLogo(null)
     setLogoNote(null)
     setUsesBuiltIn(true)
-  }
-
-  // Returns to what the demo has saved, not to the built-in theme.
-  const reset = () => {
-    setPreset(builtIn)
-    setLogo(savedLogo)
-    setLogoNote(null)
-    setUsesBuiltIn(false)
-    if (savedTokens) {
-      seededFor.current = `${builtIn}:${seedNonce}`
-      setTokens(savedTokens)
-    } else setSeedNonce((n) => n + 1)
   }
 
   const useLogoColors = async () => {
@@ -813,26 +805,31 @@ export function ThemeGenerator({
         </Field>
         <Field className="w-auto">
           <FieldLabel>Logo</FieldLabel>
-          <div className="flex flex-wrap items-start gap-2">
-            <LogoPicker onPick={(dataUrl) => { setLogo(dataUrl); setLogoNote(null); setUsesBuiltIn(false) }} />
-            <Button type="button" variant="outline" disabled={!shownLogo} onClick={useLogoColors}><Pipette />Use Logo Colours</Button>
-          </div>
-          {logoNote && <FieldDescription>{logoNote}</FieldDescription>}
+          {/* The note floats over the editor, so it moves nothing when it comes and goes. */}
+          <Popover open={!!logoNote} onOpenChange={(open) => !open && setLogoNote(null)}>
+            <PopoverAnchor asChild>
+              <div className="flex flex-wrap items-start gap-2">
+                <LogoPicker onPick={(dataUrl) => { setLogo(dataUrl); setLogoNote(null); setUsesBuiltIn(false) }} onRefuse={setLogoNote} />
+                <Button type="button" variant="outline" disabled={!shownLogo} onClick={useLogoColors}><Pipette />Use Logo Colours</Button>
+              </div>
+            </PopoverAnchor>
+            <PopoverContent align="start" role="alert" onOpenAutoFocus={(e) => e.preventDefault()} className="w-auto max-w-80 text-sm">{logoNote}</PopoverContent>
+          </Popover>
         </Field>
         <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
-          {hasOwnTheme && !usesBuiltIn && (
-            <Button type="button" variant="outline" onClick={goBackToBuiltIn}><Undo2 />Back to {builtInLabel}</Button>
-          )}
-          <Button type="button" variant="outline" disabled={!unsaved} onClick={reset}><RotateCcw />Reset</Button>
-          <Button type="button" variant="outline" aria-pressed={showsCss} onClick={() => setShowsCss((v) => !v)}><Code />{showsCss ? "View Preview" : "View CSS"}</Button>
+          <Button type="button" variant="outline" disabled={usesBuiltIn || (!hasOwnTheme && !unsaved)} onClick={reset}><RotateCcw />Reset</Button>
+          <ToggleGroup type="single" variant="outline" spacing={0} aria-label="View" value={view} onValueChange={(v) => v && setView(v as "preview" | "css")}>
+            <ToggleGroupItem value="preview" className="px-3">Preview</ToggleGroupItem>
+            <ToggleGroupItem value="css" className="px-3">CSS</ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </div>
 
       <div className="-mx-4 grid border-t lg:min-h-0 lg:flex-1 lg:grid-cols-[320px_minmax(0,1fr)]">
         <TokenPanel tokens={tokens} edit={edit} />
         <div id="wall" ref={wall} className="min-w-0 border-t lg:min-h-0 lg:overflow-y-auto lg:border-t-0 lg:border-l">
-          {showsCss ? (
-            <div className="flex flex-col gap-4 p-4">
+          {view === "css" ? (
+            <div className="flex min-h-full flex-col gap-4 p-4">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <Field className="w-72 max-w-full">
                   <FieldLabel htmlFor="theme-css-name">Name in CSS</FieldLabel>
@@ -845,7 +842,7 @@ export function ThemeGenerator({
                 </Field>
                 <Button type="button" variant="outline" onClick={copy}>{copied ? <Check /> : <Copy />}{copied ? "Copied" : "Copy CSS"}</Button>
               </div>
-              <pre className="overflow-x-auto rounded-lg border bg-muted/40 p-4 font-mono text-xs leading-relaxed text-foreground">{css}</pre>
+              <pre className="shrink-0 grow overflow-x-auto rounded-lg border bg-muted/40 p-4 font-mono text-xs leading-relaxed text-foreground">{css}</pre>
             </div>
           ) : (
             /* The tokens scope onto each specimen inside Wall. The cards, titles and

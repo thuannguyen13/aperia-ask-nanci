@@ -125,7 +125,7 @@ One row per demo: logo, name, number of links, sites seen on, last edited. Searc
 The page shows a demo and never holds a form. Every edit opens in a dialog over the page, with its own Save Changes and a prompt before unsaved edits are lost.
 
 - **Header:** a breadcrumb to the index, the name, the URL and the built-in theme it is based on. **Edit Demo** changes the name and URL. **Delete Demo** asks first.
-- **Theme tab:** the live app in the demo's theme, its main colours, and the number of links that use it. **Edit Theme** opens the token editor. The editor also holds the button that goes back to the built-in theme, which saves with Save Changes like any other edit.
+- **Theme tab:** the live app in the demo's theme, its main colours, and the number of links that use it. **Edit Theme** opens the token editor. **Reset** goes back to the built-in theme, and saves with Save Changes like any other edit.
 - **Links tab:** a table with one row per link: name, address, layout and flow. **Add Link** and the row's name open the same form: name, alias, the step 3 options, and a live preview. The sites a link was opened from show only in the warning before its address changes. Each row has edit and open buttons. Its menu holds copy, duplicate and delete.
 - **Addresses:** `/studio/<demo>?tab=links` opens the Links tab, and `&link=<alias>` opens that link's form.
 - **Not built yet:** defaults for new links, freezing a link.
