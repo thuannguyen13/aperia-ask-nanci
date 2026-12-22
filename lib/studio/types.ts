@@ -72,8 +72,11 @@ export type DemoTab = "theme" | "links"
 /** A demo's page in the studio, open on one of its tabs. */
 export const demoPath = (demoId: string, tab: DemoTab) => `/studio/${demoId}${tab === "links" ? "?tab=links" : ""}`
 
+/** A recorded origin as people read it. */
+export const nameSite = (origin: string) => origin.replace(/^https?:\/\//, "")
+
 /** The sites among a link's recorded origins, as people read them. "direct" is a link someone typed or pasted, which names no place. */
-export const listSites = (origins: string[]) => origins.filter((o) => o !== "direct").map((o) => o.replace(/^https?:\/\//, ""))
+export const listSites = (origins: string[]) => origins.filter((o) => o !== "direct").map(nameSite)
 
 /** Where a link is known to be: the team's own note, then the sites it was opened from. */
 export const listPlaces = (l: Pick<StudioLinkRecord, "placedOn" | "sightings">) =>

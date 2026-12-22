@@ -17,6 +17,7 @@ import { DEFAULT_LINK_OPTIONS, demoPath, listPlaces, type DemoTab, type StudioDe
 import { ConfirmDelete } from "./ConfirmDelete"
 import { DemoDialog } from "./DemoDialog"
 import { DemoSwatch } from "./DemoSwatch"
+import { LinkActivitySheet } from "./LinkActivitySheet"
 import { LinkDialog, type LinkDraft } from "./LinkDialog"
 import { LinkTable } from "./LinkTable"
 import { ThemeGenerator } from "./ThemeGenerator"
@@ -26,7 +27,7 @@ import { ThemeGenerator } from "./ThemeGenerator"
 
 type Editing =
   | { kind: "demo" } | { kind: "theme" } | { kind: "link"; link?: StudioLinkRecord; start?: LinkDraft }
-  | { kind: "delete-demo" } | { kind: "delete-link"; link: StudioLinkRecord }
+  | { kind: "activity"; link: StudioLinkRecord } | { kind: "delete-demo" } | { kind: "delete-link"; link: StudioLinkRecord }
 
 const countLinks = (n: number) => `${n} ${n === 1 ? "link" : "links"}`
 
@@ -184,6 +185,7 @@ export function StudioDemoPage({ id, tab: startTab = "theme", linkAlias }: { id:
                 demo={demo}
                 links={links}
                 onEdit={(link) => setEditing({ kind: "link", link })}
+                onViewActivity={(link) => setEditing({ kind: "activity", link })}
                 onDuplicate={duplicate}
                 onDelete={(link) => setEditing({ kind: "delete-link", link })}
               />
@@ -197,6 +199,7 @@ export function StudioDemoPage({ id, tab: startTab = "theme", linkAlias }: { id:
         <ThemeGenerator name={demo.id} preset={target.theme} tokens={demo.tokens} logo={demo.logo} onSave={saveTheme} onClose={close} />
       )}
       {editing?.kind === "link" && <LinkDialog demo={demo} link={editing.link} start={editing.start} onSaved={keepLink} onClose={close} />}
+      {editing?.kind === "activity" && <LinkActivitySheet link={editing.link} onClose={close} />}
       {editing?.kind === "delete-demo" && (
         <ConfirmDelete
           item="Demo"

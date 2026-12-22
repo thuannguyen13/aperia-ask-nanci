@@ -4,7 +4,7 @@
 // row's actions stay at the right edge while a narrow screen scrolls the facts sideways.
 // DS 0.1.6 has no RecordLink or pinned column; use both here on DS 0.5.
 
-import { Copy, CopyPlus, Ellipsis, ExternalLink, Pencil, Trash2 } from "lucide-react"
+import { Activity, Copy, CopyPlus, Ellipsis, ExternalLink, Pencil, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -16,11 +16,12 @@ import { linkPath, type StudioDemo, type StudioLinkRecord } from "@/lib/studio/t
 const PINNED = "sticky right-0 w-0 bg-background"
 
 export function LinkTable({
-  demo, links, onEdit, onDuplicate, onDelete,
+  demo, links, onEdit, onViewActivity, onDuplicate, onDelete,
 }: {
   demo: StudioDemo
   links: StudioLinkRecord[]
   onEdit: (link: StudioLinkRecord) => void
+  onViewActivity: (link: StudioLinkRecord) => void
   onDuplicate: (link: StudioLinkRecord) => void
   onDelete: (link: StudioLinkRecord) => void
 }) {
@@ -96,6 +97,7 @@ export function LinkTable({
                         <TooltipContent>More Actions</TooltipContent>
                       </Tooltip>
                       <DropdownMenuContent align="end" className="w-40">
+                        <DropdownMenuItem onSelect={() => onViewActivity(l)}><Activity />View Activity</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => onDuplicate(l)}><CopyPlus />Duplicate</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem variant="destructive" onSelect={() => onDelete(l)}><Trash2 />Delete</DropdownMenuItem>
