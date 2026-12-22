@@ -44,6 +44,18 @@ describe("StudioDemoPage", () => {
     expect(screen.queryByRole("button", { name: "Edit Theme" })).toBeNull()
   })
 
+  it("opens a link from its address and copies the full URL from the row's actions", async () => {
+    stubFetch()
+    const writeText = vi.fn(async () => {})
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText } }))
+    render(<StudioDemoPage id="acme" tab="links" />)
+    const open = await screen.findByRole("link", { name: "Open Home in a new tab" })
+    expect(open.getAttribute("href")).toBe("/d/acme/home")
+    expect(open.closest("td")?.textContent).toBe("/d/acme/home")
+    fireEvent.click(screen.getByRole("button", { name: "Copy link to Home" }))
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/d/acme/home`)
+  })
+
   it("opens a link in a dialog over the Links tab", async () => {
     stubFetch()
     render(<StudioDemoPage id="acme" tab="links" />)

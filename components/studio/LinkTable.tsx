@@ -57,7 +57,19 @@ export function LinkTable({
                     <span className="truncate">{l.name}</span>
                   </Button>
                 </TableCell>
-                <TableCell className="px-4 font-mono text-xs">{linkPath(demo.id, l.alias)}</TableCell>
+                <TableCell className="px-4">
+                  <div className="flex items-center gap-1">
+                    <span className="font-mono text-xs">{linkPath(demo.id, l.alias)}</span>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button variant="ghost" size="icon" className="pointer-coarse:size-10" asChild>
+                          <a href={linkPath(demo.id, l.alias)} target="_blank" rel="noreferrer" aria-label={`Open ${l.name} in a new tab`}><ExternalLink /></a>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>Open Link</TooltipContent>
+                    </Tooltip>
+                  </div>
+                </TableCell>
                 <TableCell className="px-4">{l.options.layout === "widget" ? "Widget" : "Full page"}</TableCell>
                 <TableCell className="max-w-80 truncate px-4" title={nameFlow(l)}>{nameFlow(l)}</TableCell>
                 <TableCell className={`${PINNED} group-hover/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))] group-has-aria-expanded/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))]`}>
@@ -70,11 +82,9 @@ export function LinkTable({
                     </Tooltip>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" className="pointer-coarse:size-10" asChild>
-                          <a href={linkPath(demo.id, l.alias)} target="_blank" rel="noreferrer" aria-label={`Open ${l.name} in a new tab`}><ExternalLink /></a>
-                        </Button>
+                        <Button variant="ghost" size="icon" className="pointer-coarse:size-10" aria-label={`Copy link to ${l.name}`} onClick={() => copy(l)}><Copy /></Button>
                       </TooltipTrigger>
-                      <TooltipContent>Open Link</TooltipContent>
+                      <TooltipContent>Copy Link</TooltipContent>
                     </Tooltip>
                     <DropdownMenu>
                       <Tooltip>
@@ -86,7 +96,6 @@ export function LinkTable({
                         <TooltipContent>More Actions</TooltipContent>
                       </Tooltip>
                       <DropdownMenuContent align="end" className="w-40">
-                        <DropdownMenuItem onSelect={() => copy(l)}><Copy />Copy Link</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => onDuplicate(l)}><CopyPlus />Duplicate</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem variant="destructive" onSelect={() => onDelete(l)}><Trash2 />Delete</DropdownMenuItem>
