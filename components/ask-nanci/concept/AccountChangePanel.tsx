@@ -91,12 +91,11 @@ function Step2({ onBack, onConfirm }: { onBack: () => void; onConfirm: () => voi
 
       <div>
         <p className="mb-2 text-base font-bold text-foreground">What Will Change</p>
-        {/* This panel sits in a narrow column even on desktop (50% of the split panel
-            area), so it stacks below `sm` the same way ChangeAuditDialog's identical
-            current/new row does, rather than squeezing two cards into panel width. */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        {/* Stacks in a narrow panel, the way ChangeAuditDialog's identical current/new
+            row does on a phone, rather than squeezing two cards into its width. */}
+        <div className="flex flex-col gap-2 @md/panel:flex-row @md/panel:items-center">
           <AccountRow last4={CURRENT_ACCOUNT.last4} />
-          <ArrowRight className="size-4 shrink-0 rotate-90 self-center text-muted-foreground sm:rotate-0" />
+          <ArrowRight className="size-4 shrink-0 rotate-90 self-center text-muted-foreground @md/panel:rotate-0" />
           <AccountRow last4={NEW_ACCOUNT.last4} />
         </div>
       </div>

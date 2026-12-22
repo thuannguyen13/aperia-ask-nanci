@@ -105,7 +105,7 @@ export function SectionLabel({ children }: { children: React.ReactNode }) {
 // A stat is one label-over-value cell; the strip is the muted rounded box holding them.
 export function StatStrip({ stats, className }: { stats: { label: string; value: string }[]; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg bg-muted/50 px-4 py-3 sm:grid-cols-4", className)}>
+    <div className={cn("grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg bg-muted/50 px-4 py-3 @lg/panel:grid-cols-4", className)}>
       {stats.map((s) => (
         <div key={s.label} className="min-w-0">
           <p className="text-[11px] text-muted-foreground">{s.label}</p>
@@ -137,7 +137,7 @@ export function ApplicantFields({ applicant }: { applicant: Applicant }) {
     <>
       <div className="flex flex-col gap-3">
         <SectionLabel>Business Info</SectionLabel>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 @md/panel:grid-cols-2">
           <OfferField label="Business Name" value={applicant.businessName} readOnly />
           <OfferField label="EIN (Tax ID)" value={maskDigits(applicant.ein)} readOnly />
           <OfferSelect label="Industry" value={applicant.industry} options={INDUSTRIES} readOnly />
@@ -147,7 +147,7 @@ export function ApplicantFields({ applicant }: { applicant: Applicant }) {
 
       <div className="flex flex-col gap-3">
         <SectionLabel>Contact Info</SectionLabel>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 @md/panel:grid-cols-2">
           <OfferField label="Owner Full Name" value={applicant.ownerName} readOnly />
           <OfferField label="Business Address" value={applicant.businessAddress} readOnly />
           <OfferField label="Email" value={applicant.email} readOnly />

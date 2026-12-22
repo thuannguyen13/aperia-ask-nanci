@@ -26,13 +26,13 @@ export function PlanValuePanel() {
 
         {/* The year and the plan side by side. Column flow on a four-row grid keeps the
             rows level across the two columns, so savings sit across from the yearly cost.
-            On a phone the columns stack, the year first. */}
-        <div className="grid gap-3 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-[auto_repeat(3,1fr)]">
+            In a narrow panel the columns stack, the year first. */}
+        <div className="grid gap-3 @lg/panel:grid-flow-col @lg/panel:grid-cols-2 @lg/panel:grid-rows-[auto_repeat(3,1fr)]">
           <SectionHeader title="Your Year with Ask Nanci" className="mb-0" />
           <StatCard label="Supplier Price Increases Caught" value={YEAR_WITH_NANCI.priceIncreasesCaught} sublabel="Flagged from your supplier spend" />
           <StatCard label="Bill Questions Answered" value={YEAR_WITH_NANCI.billQuestionsAnswered} sublabel={`About your ${CARRIER.business} bill`} />
           <StatCard label="Estimated Savings" value={formatWholeCurrency(YEAR_WITH_NANCI.estimatedSavings)} sublabel="Only savings with a figure behind them" emphasis />
-          <SectionHeader title="Your Plan" className="mb-0 max-sm:mt-2" />
+          <SectionHeader title="Your Plan" className="mb-0 @max-lg/panel:mt-2" />
           <StatCard label="Renews" value={RENEWS_ON_DATE} sublabel="Next month, for another 12 months" />
           <StatCard label="Monthly Cost" value={formatWholeCurrency(PLAN_MONTHLY)} sublabel="Lines, internet and Ask Nanci" />
           <StatCard label="Cost Over a Year" value={formatWholeCurrency(PLAN_YEARLY)} sublabel="12 months at the monthly cost" emphasis />

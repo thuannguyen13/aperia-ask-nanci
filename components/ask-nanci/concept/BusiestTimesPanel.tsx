@@ -5,7 +5,7 @@ import { useAskNanci } from "@/contexts/AskNanciContext"
 import {
   HEATMAP_HOURS, HEATMAP_ROWS, HEATMAP_APPROX, BUSIEST_TIMES_TILES,
 } from "@/lib/ask-nanci/data/panels/busiest-times"
-import { PanelShell, PanelHeader, PanelBody, PanelExportButton, StatCard } from "@/components/shared"
+import { PanelShell, PanelHeader, PanelBody, PanelExportButton, StatCard, StatGrid } from "@/components/shared"
 
 const LEVEL_CLS = [
   "bg-muted",
@@ -32,11 +32,11 @@ export function BusiestTimesPanel() {
             off. On a phone the first two share a row and the third takes the width, so
             no card is narrower than half the panel. The last-child variant does it
             without threading an index through the map. */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>:last-child]:col-span-2 sm:[&>:last-child]:col-span-1">
+        <StatGrid>
           {BUSIEST_TIMES_TILES.map((tile) => (
             <StatCard key={tile.label} label={tile.label} value={tile.value} sublabel={tile.sublabel} emphasis={tile.emphasis} />
           ))}
-        </div>
+        </StatGrid>
 
         <div>
           <p className="mb-2 text-base font-semibold text-foreground">Sales by day and hour · last 4 weeks</p>

@@ -29,7 +29,7 @@ export function StatCard({ label, value, sublabel, emphasis, tone, toneScope = "
   const amberCard = amber && toneScope === "card"
   if (size === "lg") {
     return (
-      <Card size="sm" className={cn(
+      <Card data-slot="stat-card" size="sm" className={cn(
         "justify-between shadow-xs",
         amberCard ? "bg-amber-50 ring-amber-200 dark:bg-amber-950/20 dark:ring-amber-900" : emphasis && "bg-primary/5 ring-primary/30",
       )}>
@@ -44,7 +44,7 @@ export function StatCard({ label, value, sublabel, emphasis, tone, toneScope = "
     )
   }
   return (
-    <div className={cn(
+    <div data-slot="stat-card" className={cn(
       "rounded-xl border px-3 py-3",
       amberCard
         ? "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/20"

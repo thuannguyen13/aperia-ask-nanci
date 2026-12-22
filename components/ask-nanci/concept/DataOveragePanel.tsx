@@ -5,7 +5,7 @@ import { useAskNanci } from "@/contexts/AskNanciContext"
 import {
   DATA_OVERAGE_TITLE, OVERAGE_INSIGHT, OVERAGE_TILES, USAGE_METER, DATA, PROJECTED_GB, OVERAGE_NOTE,
 } from "@/lib/ask-nanci/data/panels/data-overage"
-import { PanelShell, PanelHeader, PanelBody, NanciInsight, StatCard } from "@/components/shared"
+import { PanelShell, PanelHeader, PanelBody, NanciInsight, StatCard, StatGrid } from "@/components/shared"
 
 const PANEL_ID = "data-overage"
 
@@ -49,11 +49,11 @@ export function DataOveragePanel() {
       <PanelBody className="flex flex-col gap-4">
         <NanciInsight>{OVERAGE_INSIGHT}</NanciInsight>
         {/* Three across cuts the labels off on a phone, so the first two share a row there. */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>:last-child]:col-span-2 sm:[&>:last-child]:col-span-1">
+        <StatGrid>
           {OVERAGE_TILES.map((tile) => (
             <StatCard key={tile.label} label={tile.label} value={tile.value} sublabel={tile.sublabel} tone={tile.tone} toneScope={tile.toneScope} />
           ))}
-        </div>
+        </StatGrid>
         <UsageMeter />
         <p className="text-xs leading-relaxed text-muted-foreground">{OVERAGE_NOTE}</p>
       </PanelBody>

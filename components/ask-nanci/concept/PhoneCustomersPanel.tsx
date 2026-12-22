@@ -9,7 +9,7 @@ import {
   HELD_TITLE, HELD_BODY, PHONE_NOTE, EXPORT_NOTE,
 } from "@/lib/ask-nanci/data/panels/phone-customers"
 import {
-  PanelShell, PanelHeader, PanelBody, NanciInsight, StatCard, SectionHeader, PanelItem, Callout,
+  PanelShell, PanelHeader, PanelBody, NanciInsight, StatCard, StatGrid, SectionHeader, PanelItem, Callout,
   ResponsiveChart, ChartGrid, ChartTip, chartAxisProps, formatWholeCurrency,
 } from "@/components/shared"
 
@@ -62,11 +62,11 @@ export function PhoneCustomersPanel() {
       <PanelBody className="flex flex-col gap-4">
         <NanciInsight>{PHONE_INSIGHT}</NanciInsight>
         {/* Three across cuts the labels off on a phone, so the first two share a row there. */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>:last-child]:col-span-2 sm:[&>:last-child]:col-span-1">
+        <StatGrid>
           {PHONE_TILES.map((tile) => (
             <StatCard key={tile.label} label={tile.label} value={tile.value} sublabel={tile.sublabel} tone={tile.tone} toneScope={tile.toneScope} />
           ))}
-        </div>
+        </StatGrid>
         <PhoneOrdersChart />
         <div>
           <SectionHeader title={TOP_REGULARS_TITLE} />

@@ -90,14 +90,14 @@ export function PlaceOrderPanel() {
           <SectionHeading>Suppliers</SectionHeading>
           <div className="flex flex-col gap-2">
             {SUPPLIER_ORDERS.map((s) => (
-              // Stacked on a phone: the times never wrap (the guide keeps a time on one
+              // Stacked in a narrow panel: the times never wrap (the guide keeps a time on one
               // line), so side by side they squeezed the supplier name into two lines.
-              <div key={s.name} className="flex flex-col gap-1 rounded-lg border px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+              <div key={s.name} className="flex flex-col gap-1 rounded-lg border px-3 py-2.5 @md/panel:flex-row @md/panel:items-center @md/panel:justify-between @md/panel:gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-foreground">{s.name}</p>
                   <p className="text-xs text-muted-foreground">{s.summary}</p>
                 </div>
-                <div className="shrink-0 sm:text-right">
+                <div className="shrink-0 @md/panel:text-right">
                   <p className="whitespace-nowrap text-[13px] font-medium text-foreground">{s.delivers}</p>
                   <p className="whitespace-nowrap text-xs text-muted-foreground">{draft ? s.cutoff : s.orderRef}</p>
                 </div>

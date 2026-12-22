@@ -6,7 +6,7 @@ import { cn } from "aperia-ds5/utils"
 import { TableBody, TableRow, TableCell, Button } from "aperia-ds5"
 import { useAskNanci, usePanelView } from "@/contexts/AskNanciContext"
 import { BATCHES, CASH_DEPOSITS, DEPOSIT_ACCOUNT_LAST4, HELD_TXN } from "@/lib/ask-nanci/data/panels/pending-deposits"
-import { PanelShell, PanelHeader, PanelBody, PanelExportButton, PanelTable, Thead, Th, StatCard, NanciInsight, formatCurrency } from "@/components/shared"
+import { PanelShell, PanelHeader, PanelBody, PanelExportButton, PanelTable, Thead, Th, StatCard, StatGrid, NanciInsight, formatCurrency } from "@/components/shared"
 
 // How long the held row pulses brighter when its detail appears, before it settles
 // back to its resting "on hold" tint.
@@ -45,10 +45,7 @@ export function PendingDepositsPanel() {
       />
 
       <PanelBody className="flex flex-col gap-4">
-        {/* Two across on a phone, four once there is room. Four at 390px leaves each card
-            about 80px of content, which cuts a currency value mid-number. Same shape as
-            the offer summary grid in offer-shared.tsx. */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <StatGrid columns={4}>
           <StatCard label="Total Expected" value={formatCurrency(totalExpected)} sublabel="card + cash" />
           <StatCard label="In Transit" value={formatCurrency(inTransit)} sublabel={`${inTransitBatches.length} batches`} />
           <StatCard
@@ -61,7 +58,7 @@ export function PendingDepositsPanel() {
             value={<span className="text-green-600 dark:text-green-400">{formatCurrency(cashDeposited)}</span>}
             sublabel={`${CASH_DEPOSITS.length} deposits, landed`}
           />
-        </div>
+        </StatGrid>
 
         <div>
           <p className="mb-2 text-base font-semibold text-foreground">Batches</p>

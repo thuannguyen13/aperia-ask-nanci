@@ -7,7 +7,7 @@ import { CARRIER } from "@/lib/ask-nanci/data/carrier"
 import {
   UNUSED_LINES_TITLE, IDLE_DAYS, LINES, IDLE_LINES, CURRENT_PLAN, SUGGESTED_PLAN, MONTHLY_DIFFERENCE, YEARLY_DIFFERENCE, lastUsed,
 } from "@/lib/ask-nanci/data/panels/unused-lines"
-import { PanelShell, PanelHeader, PanelBody, NanciInsight, SectionHeader, StatCard, Callout, PanelTable, Thead, Th, Td, formatWholeCurrency } from "@/components/shared"
+import { PanelShell, PanelHeader, PanelBody, NanciInsight, SectionHeader, StatCard, StatGrid, Callout, PanelTable, Thead, Th, Td, formatWholeCurrency } from "@/components/shared"
 
 // Views: "proposed" until the owner answers, then "kept" if they keep every line. A request
 // opens in its own panel underneath, which shows it sent.
@@ -71,11 +71,11 @@ export function UnusedLinesPanel() {
           <SectionHeader title="Current and Suggested Plan" />
           {/* Three across fits the panel; on a phone the two plans share a row and the
               difference takes the width, as on Busiest Times. */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>:last-child]:col-span-2 sm:[&>:last-child]:col-span-1">
+          <StatGrid>
             <StatCard label={CURRENT_PLAN.name} value={`${formatWholeCurrency(CURRENT_PLAN.monthly)}/month`} sublabel={`${CURRENT_PLAN.lines} lines`} />
             <StatCard label={SUGGESTED_PLAN.name} value={`${formatWholeCurrency(SUGGESTED_PLAN.monthly)}/month`} sublabel={`${SUGGESTED_PLAN.lines} lines`} />
             <StatCard label="Difference" value={`${formatWholeCurrency(MONTHLY_DIFFERENCE)}/month`} sublabel={`${formatWholeCurrency(YEARLY_DIFFERENCE)} a year`} emphasis />
-          </div>
+          </StatGrid>
         </div>
 
         {/* What the owner did about it comes after what led to it. */}

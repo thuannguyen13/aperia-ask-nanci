@@ -28,5 +28,10 @@ export default tseslint.config(
     },
   },
   // The aperia-ds5 app guidance, on Demo Studio only. Read-when **building Aperia app UI**.
+  // A panel is half of a desktop window, so a screen breakpoint lays it out for room it does not have.
+  { files: ["components/ask-nanci/concept/*Panel.tsx", "components/ask-nanci/concept/offer-shared.tsx"], rules: { "no-restricted-syntax": ["error", {
+    selector: "Literal[value=/(^|[\\s:])(max-)?(sm|md|lg|xl):[^\\s]*(grid-(cols|rows|flow)|col-span|flex-row|inline|block)/]",
+    message: "Lay a panel out by its own width: use StatGrid for tiles, or @md/panel: in place of sm:.",
+  }] } },
   { files: STUDIO_FILES, rules: { "no-restricted-syntax": ["error", ...APERIA_APP_SYNTAX] } },
 )

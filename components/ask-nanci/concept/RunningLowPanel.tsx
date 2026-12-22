@@ -7,7 +7,7 @@ import {
   formatDaysOfCover, isCritical,
 } from "@/lib/ask-nanci/data/panels/inventory"
 import {
-  PanelShell, PanelHeader, PanelBody, PanelExportButton, StatCard,
+  PanelShell, PanelHeader, PanelBody, PanelExportButton, StatCard, StatGrid,
   PanelTable, Thead, Th, Td,
 } from "@/components/shared"
 
@@ -33,11 +33,11 @@ export function RunningLowPanel() {
         {/* Two across on a phone, three once there is room — the same shape
             PendingDepositsPanel's stat grid uses, for the same reason: three
             columns at 390px leaves too little room per card. */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <StatGrid>
           {STOCK_SUMMARY.map((s) => (
             <StatCard key={s.label} label={s.label} value={s.count} sublabel={s.sub} tone={s.warn ? "amber" : undefined} />
           ))}
-        </div>
+        </StatGrid>
 
         <p className="mb-2 mt-5 text-sm font-bold text-foreground">{STOCK_TABLE_LABEL}</p>
         <PanelTable>

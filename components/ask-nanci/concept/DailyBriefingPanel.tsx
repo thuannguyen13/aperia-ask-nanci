@@ -6,7 +6,7 @@ import {
   BRIEFING_TITLE, BRIEFING_INSIGHT, BRIEFING_TILES, TOP_ITEMS_TITLE, TOP_ITEMS, WORTH_A_LOOK_TITLE, WORTH_A_LOOK, BRIEFING_NOTE, SHARED_NOTE,
   LINE_TITLE, LINE_ROWS, REGULARS_LOOK,
 } from "@/lib/ask-nanci/data/panels/daily-briefing"
-import { PanelShell, PanelHeader, PanelBody, NanciInsight, StatCard, SectionHeader, Callout } from "@/components/shared"
+import { PanelShell, PanelHeader, PanelBody, NanciInsight, StatCard, StatGrid, SectionHeader, Callout } from "@/components/shared"
 
 const PANEL_ID = "daily-briefing"
 
@@ -20,11 +20,11 @@ export function DailyBriefingPanel() {
       <PanelBody className="flex flex-col gap-4">
         <NanciInsight>{BRIEFING_INSIGHT}</NanciInsight>
         {/* Three across cuts the labels off on a phone, so the first two share a row there. */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>:last-child]:col-span-2 sm:[&>:last-child]:col-span-1">
+        <StatGrid>
           {BRIEFING_TILES.map((tile) => (
             <StatCard key={tile.label} label={tile.label} value={tile.value} sublabel={tile.sublabel} tone={tile.tone} toneScope={tile.toneScope} />
           ))}
-        </div>
+        </StatGrid>
         {/* What only the carrier sees: yesterday on the business line. */}
         <div>
           <SectionHeader title={LINE_TITLE} />

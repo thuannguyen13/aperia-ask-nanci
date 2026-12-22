@@ -13,7 +13,7 @@ import {
   REVIEW_LEADER, REVIEW_WATCH, WATCH_TRANSACTIONS, averageTicket,
 } from "@/lib/ask-nanci/data/panels/location-review"
 import {
-  PanelShell, PanelHeader, PanelBody, PanelExportButton, NanciInsight, StatCard, Callout,
+  PanelShell, PanelHeader, PanelBody, PanelExportButton, NanciInsight, StatCard, StatGrid, Callout,
   ResponsiveTabsList, ResponsiveChart, ChartGrid, ChartTip, ChartCenterLabel, chartAxisProps, PanelTable, Thead, Th, Td,
   formatCurrency, formatWholeCurrency,
 } from "@/components/shared"
@@ -99,15 +99,15 @@ export function LocationReviewPanel() {
           />
         </Tabs>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>:last-child]:col-span-2 sm:[&>:last-child]:col-span-1">
+        <StatGrid>
           <StatCard label="Sales" value={formatWholeCurrency(REVIEW_TOTAL_SALES * period.factor)} sublabel={period.range} emphasis />
           <StatCard label="vs prior period" value={SIGNED_PCT(REVIEW_TOTAL_CHANGE_PCT)} sublabel="weighted by sales" />
           <StatCard label="Leader" value={REVIEW_LEADER.name} sublabel={formatWholeCurrency(REVIEW_LEADER.sales * period.factor)} />
-        </div>
+        </StatGrid>
 
         {/* Two charts side by side above the breakpoint, stacked on a phone. Each takes
             its width from its own frame, so neither knows or cares which layout it is in. */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 @md/panel:grid-cols-2">
           <div>
             <p className="mb-2 text-base font-semibold text-foreground">Share of sales</p>
             <ResponsiveChart height={200} config={CHART_CONFIG} legend>

@@ -126,10 +126,10 @@ export function CreditCardOfferPanel() {
 
         <div className="flex flex-col gap-3">
           <SectionLabel>Request Info</SectionLabel>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 @md/panel:grid-cols-2">
             <OfferField label="Requested Credit Limit" value={CARD_APPLICANT.requestedLimit} hint={CARD_APPLICANT.requestedLimitHint} />
             <OfferField label="Avg. Monthly Card Spend" value={CARD_APPLICANT.avgMonthlyCardSpend} hint={CARD_APPLICANT.avgMonthlyCardSpendHint} />
-            <div className="sm:col-span-2">
+            <div className="@md/panel:col-span-2">
               <OfferSelect label="Employee Cards" value={CARD_APPLICANT.employeeCards} options={CARD_EMPLOYEE_CARD_OPTIONS} />
             </div>
           </div>

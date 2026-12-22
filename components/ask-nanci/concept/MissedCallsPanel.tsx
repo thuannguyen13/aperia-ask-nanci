@@ -7,7 +7,7 @@ import { HEATMAP_HOURS, HEATMAP_ROWS, HEATMAP_APPROX, HOURLY_SALES } from "@/lib
 import {
   MISSED_CALLS_TITLE, MISSED_CALLS_INSIGHT, MISSED_CALLS_TILES, MISSED_CALLS_NOTE, MISSED_BY_HOUR,
 } from "@/lib/ask-nanci/data/panels/missed-calls"
-import { PanelShell, PanelHeader, PanelBody, NanciInsight, StatCard, SectionHeader, formatWholeCurrency } from "@/components/shared"
+import { PanelShell, PanelHeader, PanelBody, NanciInsight, StatCard, StatGrid, SectionHeader, formatWholeCurrency } from "@/components/shared"
 
 const PANEL_ID = "missed-calls"
 
@@ -89,8 +89,8 @@ function Heatmap() {
                     onMouseEnter={() => setHover({ day: row.day, hourIndex: i })}
                     className={cn("relative flex h-7 min-w-0 items-center justify-center rounded-[4px]", LEVEL_CLS[lvl], hovered && "ring-2 ring-foreground/40")}
                   >
-                    {/* Eleven figures do not fit across a phone, so there the tooltip carries them. */}
-                    <span className={cn("hidden text-[10px] font-medium tabular-nums sm:inline", FIGURE_CLS[lvl])}>{formatWholeCurrency(sales)}</span>
+                    {/* Eleven figures do not fit across a narrow panel, so there the tooltip carries them. */}
+                    <span className={cn("hidden text-[10px] font-medium tabular-nums @xl/panel:inline", FIGURE_CLS[lvl])}>{formatWholeCurrency(sales)}</span>
                     {missed > 0 && <span className={cn(MISSED_BADGE, "absolute -top-2 -right-1.5")}>{missed}</span>}
                     {hovered && <CellTip day={row.day} hourIndex={i} level={lvl} sales={sales} missed={missed} />}
                   </span>
@@ -121,11 +121,11 @@ function Findings() {
     <>
       <NanciInsight>{MISSED_CALLS_INSIGHT}</NanciInsight>
       {/* Three across cuts the labels off on a phone, so the first two share a row there. */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>:last-child]:col-span-2 sm:[&>:last-child]:col-span-1">
+      <StatGrid>
         {MISSED_CALLS_TILES.map((tile) => (
           <StatCard key={tile.label} label={tile.label} value={tile.value} sublabel={tile.sublabel} emphasis={tile.emphasis} />
         ))}
-      </div>
+      </StatGrid>
       <Heatmap />
       <p className="text-xs leading-relaxed text-muted-foreground">{MISSED_CALLS_NOTE}</p>
     </>

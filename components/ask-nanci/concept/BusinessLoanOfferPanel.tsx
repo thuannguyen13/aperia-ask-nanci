@@ -107,12 +107,12 @@ export function BusinessLoanOfferPanel() {
 
         <div className="flex flex-col gap-3">
           <SectionLabel>Request Info</SectionLabel>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 @md/panel:grid-cols-2">
             <OfferField label="Requested Amount" value={LOAN_APPLICANT.requestedAmount} />
             <OfferSelect label="Repayment Term" value={LOAN_APPLICANT.repaymentTerm} options={["6 monthly payments", "12 monthly payments", "24 monthly payments"]} placeholder="Select term" />
             <OfferSelect label="Purpose" value={LOAN_APPLICANT.purpose} options={["Payroll", "Inventory", "Equipment", "Other"]} placeholder="Select purpose" />
             <OfferField label="Avg. Monthly Revenue" value={LOAN_APPLICANT.avgMonthlyRevenue} readOnly />
-            <div className="sm:col-span-2">
+            <div className="@md/panel:col-span-2">
               <OfferSelect label="Funding Account" value={brand.fundingAccount} options={[brand.fundingAccount, "Business checking ···· 1190"]} />
             </div>
           </div>

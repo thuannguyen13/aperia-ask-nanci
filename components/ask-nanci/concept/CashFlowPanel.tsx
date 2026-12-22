@@ -8,7 +8,7 @@ import {
   FRIDAY_TITLE, FRIDAY_ROWS, FRIDAY_RESULT, CASH_FLOW_NOTE,
 } from "@/lib/ask-nanci/data/panels/cash-flow"
 import {
-  PanelShell, PanelHeader, PanelBody, NanciInsight, StatCard, SectionHeader,
+  PanelShell, PanelHeader, PanelBody, NanciInsight, StatCard, StatGrid, SectionHeader,
   ResponsiveChart, ChartGrid, ChartTip, chartAxisProps, formatWholeCurrency,
 } from "@/components/shared"
 
@@ -86,11 +86,11 @@ export function CashFlowPanel() {
       <PanelBody className="flex flex-col gap-4">
         <NanciInsight>{CASH_FLOW_INSIGHT}</NanciInsight>
         {/* Three across cuts the labels off on a phone, so the first two share a row there. */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>:last-child]:col-span-2 sm:[&>:last-child]:col-span-1">
+        <StatGrid>
           {CASH_FLOW_TILES.map((tile) => (
             <StatCard key={tile.label} label={tile.label} value={tile.value} sublabel={tile.sublabel} tone={tile.tone} toneScope={tile.toneScope} />
           ))}
-        </div>
+        </StatGrid>
         <DepositsChart />
         <FridaySum />
         <p className="text-xs leading-relaxed text-muted-foreground">{CASH_FLOW_NOTE}</p>

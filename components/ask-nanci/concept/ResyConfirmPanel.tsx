@@ -51,7 +51,7 @@ function ConfirmRow({ party, showReply }: { party: UnconfirmedParty; showReply: 
           <p className="truncate text-sm leading-4 font-medium text-foreground">{party.name}</p>
           <p className="text-xs text-muted-foreground tabular-nums">{party.time} PM</p>
         </div>
-        <p className="hidden min-w-0 flex-1 self-center text-xs text-muted-foreground sm:block">Booked {party.booked}</p>
+        <p className="hidden min-w-0 flex-1 self-center text-xs text-muted-foreground @md/panel:block">Booked {party.booked}</p>
         <span className="flex min-w-0 flex-1 items-center gap-1 self-center text-xs tabular-nums text-foreground"><Users className="size-4 text-muted-foreground" />{party.party}</span>
         {showReply && <ReplyStatus party={party} />}
       </PanelItem>
