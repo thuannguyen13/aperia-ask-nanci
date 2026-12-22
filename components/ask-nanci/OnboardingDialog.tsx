@@ -93,7 +93,7 @@ export function OnboardingDialog() {
           <DialogTitle className="sr-only">Welcome to Ask Nanci</DialogTitle>
 
           {step === 1 ? (
-            <div className="flex overflow-hidden max-sm:flex-col-reverse sm:h-[22.75rem]">
+            <div className="flex overflow-hidden max-sm:flex-col-reverse sm:min-h-[22.75rem]">
               {/* Left panel */}
               <div className="flex w-1/2 flex-col justify-between gap-6 p-6 max-sm:w-full">
                 <div className="flex flex-col gap-6">
@@ -128,7 +128,7 @@ export function OnboardingDialog() {
               </div>
             </div>
           ) : (
-            <div className="flex overflow-hidden max-sm:flex-col-reverse sm:h-[22.75rem]">
+            <div className="flex overflow-hidden max-sm:flex-col-reverse sm:min-h-[22.75rem]">
               {/* Left panel — 360px, 24px padding all sides */}
               <div className="flex w-1/2 flex-col justify-between gap-6 p-6 max-sm:w-full">
                 <div className="flex flex-col gap-6">
