@@ -6,7 +6,7 @@ const router = { push: vi.fn(), replace: vi.fn() }
 vi.mock("next/navigation", () => ({ useRouter: () => router }))
 
 const demo = {
-  id: "acme", name: "Acme", target: "placeholder", tokens: { primary: "#6d28d9" }, logo: null,
+  id: "acme", name: "Acme", target: "placeholder", tokens: { primary: "#6d28d9" }, logo: null, autoplay: { sales: false, "leave-behind": true },
   createdAt: "2026-12-10T00:00:00Z", updatedAt: "2026-12-10T00:00:00Z", linkCount: 1, sites: [],
 }
 const link = {
@@ -16,10 +16,10 @@ const link = {
   createdAt: "2026-12-10T00:00:00Z", updatedAt: "2026-12-10T00:00:00Z",
 }
 
-const stubFetch = (deleteStatus = 204, links = [link] as object[]) => {
+const stubFetch = (deleteStatus = 204) => {
   const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
     if (init?.method === "DELETE") return deleteStatus === 204 ? new Response(null, { status: 204 }) : new Response("{}", { status: deleteStatus })
-    return new Response(JSON.stringify(init?.method === "PATCH" ? { ...demo, ...JSON.parse(String(init.body)) } : { demo, links }))
+    return new Response(JSON.stringify(init?.method === "PATCH" ? { ...demo, ...JSON.parse(String(init.body)) } : { demo, links: [link] }))
   })
   vi.stubGlobal("fetch", fetchMock)
   return (method: string) => fetchMock.mock.calls.filter(([, init]) => init?.method === method).map(([, init]) => init?.body && JSON.parse(String(init.body)))
@@ -37,37 +37,41 @@ describe("StudioDemoPage", () => {
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Links" }))
     expect(screen.getByRole("button", { name: "Home" })).toBeTruthy()
-    expect(screen.getAllByRole("columnheader").slice(0, 5).map((h) => h.textContent)).toEqual(["Name", "Address", "Layout", "Flow", "Plain Address"])
+    expect(screen.getAllByRole("columnheader").slice(0, 5).map((h) => h.textContent)).toEqual(["Name", "Address", "Layout", "Flow", "Copy Link"])
     const cells = screen.getAllByRole("cell").slice(0, 5).map((c) => c.textContent)
-    expect(cells).toEqual(["Home", "/d/acme/home", "Full page", "Welcome screen", "—"])
+    expect(cells).toEqual(["Home", "/d/acme/home", "Full page", "Welcome screen", "SalesLeave-Behind"])
     expect(screen.getByRole("button", { name: "Add Link" })).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Edit Theme" })).toBeNull()
   })
 
   it("opens a link from its address and copies the full URL from the row's actions", async () => {
     stubFetch()
-    const writeText = vi.fn(async () => {})
-    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText } }))
-    render(<StudioDemoPage id="acme" tab="links" />)
-    const open = await screen.findByRole("link", { name: "Open Home in a new tab" })
-    expect(open.getAttribute("href")).toBe("/d/acme/home")
-    expect(open.closest("td")?.textContent).toBe("/d/acme/home")
-    fireEvent.click(screen.getByRole("button", { name: "Copy link to Home" }))
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/d/acme/home`)
-  })
-
-  it("copies a manual and an autoplay address for a link with a flow, and shows what its plain address does", async () => {
-    stubFetch(204, [{ ...link, options: { ...link.options, flow: "13", autoplay: true } }])
     const writeText = vi.fn(async (_text: string) => {})
     vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText } }))
     render(<StudioDemoPage id="acme" tab="links" />)
-    expect((await screen.findByRole("link", { name: "Open Home in a new tab" })).getAttribute("href")).toBe("/d/acme/home?autoplay=0")
-    expect(screen.getByRole("cell", { name: "Autoplay" })).toBeTruthy()
-    for (const item of ["Copy Manual Link", "Copy Autoplay Link"]) {
-      fireEvent.pointerDown(screen.getByRole("button", { name: "Copy link to Home" }), { button: 0 })
-      fireEvent.click(await screen.findByRole("menuitem", { name: item }))
+    const open = await screen.findByRole("link", { name: "Open Home in a new tab" })
+    expect(open.getAttribute("href")).toBe("/d/acme/home?for=sales")
+    expect(open.closest("td")?.textContent).toBe("/d/acme/home")
+    for (const audience of ["sales", "leave-behind"]) {
+      fireEvent.click(screen.getByRole("button", { name: `Copy ${audience} link to Home` }))
+      expect(writeText).toHaveBeenLastCalledWith(`${window.location.origin}/d/acme/home?for=${audience}`)
     }
-    expect(writeText.mock.calls.map(([text]) => text)).toEqual([0, 1].map((n) => `${window.location.origin}/d/acme/home?autoplay=${n}`))
+  })
+
+  it("switches autoplay for one audience, and puts the switch back when that fails", async () => {
+    const sent = stubFetch()
+    render(<StudioDemoPage id="acme" tab="links" />)
+    const sales = await screen.findByRole("switch", { name: "Sales Links" })
+    expect(sales.getAttribute("aria-checked")).toBe("false")
+    expect(screen.getByRole("switch", { name: "Leave-Behind Links" }).getAttribute("aria-checked")).toBe("true")
+    fireEvent.click(sales)
+    await waitFor(() => expect(sales.getAttribute("aria-checked")).toBe("true"))
+    expect(sent("PATCH")).toEqual([{ autoplay: { sales: true } }])
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })))
+    fireEvent.click(sales)
+    await waitFor(() => expect(sales.hasAttribute("disabled")).toBe(false))
+    expect(sales.getAttribute("aria-checked")).toBe("true")
   })
 
   it("opens a link in a dialog over the Links tab", async () => {

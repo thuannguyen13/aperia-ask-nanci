@@ -4,10 +4,13 @@ import type { DemoLinkOptions } from "../ask-nanci/demo-link"
 
 /**
  * A link's playout. The demo supplies the brand, so `target` is not stored per link.
- * `autoplay` decides only what the address does with no `?autoplay` on it. The studio
- * copies addresses that have one, so it matters to embeds pasted before that.
+ * `autoplay` decides only what the plain address does, the one with no `?for` on it.
  */
 export type LinkOptions = Omit<DemoLinkOptions, "target">
+
+/** Who a page is for. The address names the audience and the demo says what each one gets, so a change never needs a new address. */
+export const AUDIENCES = ["sales", "leave-behind"] as const
+export type Audience = (typeof AUDIENCES)[number]
 
 export interface StudioDemo {
   id: string
@@ -18,6 +21,8 @@ export interface StudioDemo {
   tokens: Record<string, string> | null
   /** A data URL. Null keeps the built-in logo. */
   logo: string | null
+  /** Whether each audience's links play their flow by themselves. */
+  autoplay: Record<Audience, boolean>
   createdAt: string
   updatedAt: string
   linkCount: number
@@ -26,7 +31,7 @@ export interface StudioDemo {
 }
 
 /** What a demo's editor can change. `id` is its URL. */
-export type DemoPatch = Partial<Pick<StudioDemo, "id" | "name" | "tokens" | "logo">>
+export type DemoPatch = Partial<Pick<StudioDemo, "id" | "name" | "tokens" | "logo">> & { autoplay?: Partial<Record<Audience, boolean>> }
 
 export interface StudioLinkRecord {
   id: string
@@ -68,9 +73,9 @@ export function isValidAlias(alias: string): boolean {
 /** Demo ids that would hide one of the studio's own pages, such as /studio/login. */
 export const RESERVED_DEMO_IDS = ["login"]
 
-/** The address of a link, relative to the site. `autoplay` picks the version it opens; left out, the link's saved setting decides. */
-export const linkPath = (demoId: string, alias: string, autoplay?: boolean) =>
-  `/d/${demoId}/${alias}${autoplay === undefined ? "" : `?autoplay=${autoplay ? 1 : 0}`}`
+/** The address of a link, relative to the site. Without an audience it is the plain address, which follows the link's own setting. */
+export const linkPath = (demoId: string, alias: string, audience?: Audience) =>
+  `/d/${demoId}/${alias}${audience ? `?for=${audience}` : ""}`
 
 export const countLinks = (n: number) => `${n} ${n === 1 ? "link" : "links"}`
 

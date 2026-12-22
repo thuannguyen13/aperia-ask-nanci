@@ -15,13 +15,14 @@ export class StudioError extends Error {
   }
 }
 
-type DemoRow = { id: string; name: string; target: string; tokens: Record<string, string> | null; logo: string | null; created_at: Date; updated_at: Date; link_count: number | string; sites: string[] | null }
+type DemoRow = { id: string; name: string; target: string; tokens: Record<string, string> | null; logo: string | null; autoplay_sales: boolean; autoplay_leave_behind: boolean; created_at: Date; updated_at: Date; link_count: number | string; sites: string[] | null }
 type LinkRow = { id: string; demo_id: string; alias: string; name: string; options: LinkOptions; placed_on: string; created_at: Date; updated_at: Date; sightings: { origin: string; first_seen: string; last_seen: string }[] | null }
 
 const iso = (d: Date | string) => new Date(d).toISOString()
 
 const toDemo = (r: DemoRow): StudioDemo => ({
   id: r.id, name: r.name, target: r.target, tokens: r.tokens, logo: r.logo,
+  autoplay: { sales: r.autoplay_sales, "leave-behind": r.autoplay_leave_behind },
   createdAt: iso(r.created_at), updatedAt: iso(r.updated_at),
   linkCount: Number(r.link_count), sites: r.sites ?? [],
 })
@@ -128,9 +129,11 @@ export async function updateDemo(db: Db, id: string, patch: DemoPatch): Promise<
        name = COALESCE($2, name),
        tokens = CASE WHEN $3::boolean THEN $4::jsonb ELSE tokens END,
        logo = CASE WHEN $5::boolean THEN $6 ELSE logo END,
+       autoplay_sales = COALESCE($8::boolean, autoplay_sales),
+       autoplay_leave_behind = COALESCE($9::boolean, autoplay_leave_behind),
        updated_at = now()
      WHERE id = $1::text`,
-    [id, patch.name?.trim() || null, "tokens" in patch, patch.tokens ? JSON.stringify(patch.tokens) : null, "logo" in patch, patch.logo ?? null, nextId],
+    [id, patch.name?.trim() || null, "tokens" in patch, patch.tokens ? JSON.stringify(patch.tokens) : null, "logo" in patch, patch.logo ?? null, nextId, patch.autoplay?.sales ?? null, patch.autoplay?.["leave-behind"] ?? null],
   )
   return getDemo(db, nextId)
 }

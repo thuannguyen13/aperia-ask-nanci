@@ -14,6 +14,10 @@ export const STUDIO_SCHEMA = [
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
   )`,
+  // Whether the demo's sales links and leave-behind links play by themselves.
+  `ALTER TABLE studio_demos
+    ADD COLUMN IF NOT EXISTS autoplay_sales boolean NOT NULL DEFAULT false,
+    ADD COLUMN IF NOT EXISTS autoplay_leave_behind boolean NOT NULL DEFAULT true`,
   // One way of playing a demo. The alias is its address, unique within the demo.
   `CREATE TABLE IF NOT EXISTS studio_links (
     id text PRIMARY KEY,

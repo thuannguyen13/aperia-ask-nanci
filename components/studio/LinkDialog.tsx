@@ -115,6 +115,15 @@ export function LinkDialog({
             </Select>
           </Field>
           <FieldGroup className="gap-3">
+            {options.flow && (
+              <Field orientation="horizontal">
+                <Checkbox id="link-autoplay" aria-describedby="link-autoplay-hint" checked={options.autoplay} onCheckedChange={(v) => set({ autoplay: v === true })} />
+                <FieldContent>
+                  <FieldLabel htmlFor="link-autoplay">Autoplay Plain Address</FieldLabel>
+                  <FieldDescription id="link-autoplay-hint">For pages that use {linkPath(demo.id, alias)} with nothing after it. Sales and leave-behind links use the switches on the Links tab.</FieldDescription>
+                </FieldContent>
+              </Field>
+            )}
             <Field orientation="horizontal">
               <Checkbox id="link-onboarding" checked={options.skipOnboarding || !!options.flow} disabled={!!options.flow} onCheckedChange={(v) => set({ skipOnboarding: v === true })} />
               <FieldContent>

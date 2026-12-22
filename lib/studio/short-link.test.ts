@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildLinkDestination, readAutoplay, readSightingOrigin } from "./short-link"
+import { buildLinkDestination, readAudience, readSightingOrigin } from "./short-link"
 import { DEFAULT_LINK_OPTIONS } from "./types"
 
 const demo = { id: "acme", target: "tib", tokens: null, logo: null }
@@ -15,9 +15,13 @@ describe("buildLinkDestination", () => {
   })
 })
 
-describe("readAutoplay", () => {
-  it.each([["1", true], ["true", true], ["", true], ["0", false], ["false", false], [undefined, undefined], ["maybe", undefined], [["1", "0"], undefined]])("reads %j as %j", (value, expected) => {
-    expect(readAutoplay(value)).toBe(expected)
+describe("readAudience", () => {
+  it.each([
+    [{ for: "sales" }, "sales"], [{ for: "leave-behind" }, "leave-behind"], [{ for: "sales", autoplay: "1" }, "sales"],
+    [{ autoplay: "0" }, "sales"], [{ autoplay: "1" }, "leave-behind"],
+    [{}, undefined], [{ for: "nobody" }, undefined], [{ for: ["sales", "sales"] }, undefined],
+  ])("reads %j as %j", (query, expected) => {
+    expect(readAudience(query)).toBe(expected)
   })
 })
 

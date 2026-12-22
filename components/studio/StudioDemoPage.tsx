@@ -15,6 +15,7 @@ import { deleteLink, fetchDemo, updateDemo } from "@/lib/studio/client"
 import { buildLinkDestination } from "@/lib/studio/short-link"
 import { DEFAULT_LINK_OPTIONS, countLinks, demoPath, listPlaces, type DemoTab, type StudioDemo, type StudioLinkRecord } from "@/lib/studio/types"
 import { BrowserBar } from "./BrowserBar"
+import { AutoplaySettings } from "./AutoplaySettings"
 import { ConfirmDelete } from "./ConfirmDelete"
 import { DeleteDemoDialog } from "./DeleteDemoDialog"
 import { DemoDialog } from "./DemoDialog"
@@ -169,14 +170,17 @@ export function StudioDemoPage({ id, tab: startTab = "theme", linkAlias }: { id:
                 </EmptyHeader>
               </Empty>
             ) : (
-              <LinkTable
-                demo={demo}
-                links={links}
-                onEdit={(link) => setEditing({ kind: "link", link })}
-                onViewActivity={(link) => setEditing({ kind: "activity", link })}
-                onDuplicate={duplicate}
-                onDelete={(link) => setEditing({ kind: "delete-link", link })}
-              />
+              <>
+                <AutoplaySettings demo={demo} onSaved={setDemo} />
+                <LinkTable
+                  demo={demo}
+                  links={links}
+                  onEdit={(link) => setEditing({ kind: "link", link })}
+                  onViewActivity={(link) => setEditing({ kind: "activity", link })}
+                  onDuplicate={duplicate}
+                  onDelete={(link) => setEditing({ kind: "delete-link", link })}
+                />
+              </>
             )}
           </TabsContent>
         </Tabs>

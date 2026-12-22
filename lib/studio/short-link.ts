@@ -1,5 +1,5 @@
 import { buildDemoQuery } from "../ask-nanci/demo-link"
-import type { LinkOptions } from "./types"
+import { AUDIENCES, type Audience, type LinkOptions } from "./types"
 
 // What a short link does when opened: which settings the app plays with, and which
 // site to record it was opened from.
@@ -19,10 +19,16 @@ export function buildLinkDestination(demo: LinkDemo, options: LinkOptions): stri
   return query ? `/?${query}` : "/"
 }
 
-/** The version a short link's own `?autoplay` asks for. Undefined when it has none, or a value that is neither on nor off. */
-export function readAutoplay(value: string | string[] | undefined): boolean | undefined {
-  if (value === "" || value === "1" || value === "true") return true
-  if (value === "0" || value === "false") return false
+/**
+ * The audience a short link's address names. `?autoplay=0` and `?autoplay=1` are the
+ * addresses the studio copied before `?for`, for sales and leave-behind pages. They read
+ * as those audiences, so the pages that use them follow the studio too.
+ */
+export function readAudience(query: { for?: string | string[]; autoplay?: string | string[] }): Audience | undefined {
+  const named = AUDIENCES.find((a) => a === query.for)
+  if (named) return named
+  if (query.autoplay === "0") return "sales"
+  if (query.autoplay === "1") return "leave-behind"
   return undefined
 }
 

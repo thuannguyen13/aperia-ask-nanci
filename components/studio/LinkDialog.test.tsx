@@ -4,7 +4,7 @@ import { DEFAULT_LINK_OPTIONS, type LinkOptions, type StudioDemo, type StudioLin
 import { LinkDialog } from "./LinkDialog"
 
 const demo: StudioDemo = {
-  id: "acme", name: "Acme", target: "placeholder", tokens: null, logo: null,
+  id: "acme", name: "Acme", target: "placeholder", tokens: null, logo: null, autoplay: { sales: false, "leave-behind": true },
   createdAt: "2026-12-10T00:00:00Z", updatedAt: "2026-12-10T00:00:00Z", linkCount: 1, sites: [],
 }
 const options: LinkOptions = { layout: "page", flow: null, autoplay: false, skipOnboarding: false, partnerBranding: true }
@@ -65,17 +65,17 @@ describe("LinkDialog", () => {
     await waitFor(() => expect(calls()).toMatchObject([{ body: { options: { ...options, skipOnboarding: true } } }]))
   })
 
-  // Embeds pasted before addresses carried ?autoplay still follow this setting.
-  it("has no autoplay option, and keeps the saved one", async () => {
+  it("offers autoplay for the plain address only when there is a flow to play", async () => {
     const calls = stubFetch()
+    const { unmount } = render(<LinkDialog demo={demo} link={link} onSaved={() => {}} onClose={() => {}} />)
+    expect(screen.queryByRole("checkbox", { name: "Autoplay Plain Address" })).toBeNull()
+    unmount()
     const old = { ...options, flow: "13", autoplay: true }
     render(<LinkDialog demo={demo} link={{ ...link, options: old }} onSaved={() => {}} onClose={() => {}} />)
-    expect(screen.queryByLabelText("Autoplay Flow")).toBeNull()
-    expect(screen.getByTitle("Link preview").getAttribute("src")).not.toContain("autoplay")
     expect(screen.getByRole("checkbox", { name: "Skip Onboarding" }).hasAttribute("disabled")).toBe(true)
-    type("Name", "Cash Flow")
+    fireEvent.click(screen.getByRole("checkbox", { name: "Autoplay Plain Address" }))
     press("Save Changes")
-    await waitFor(() => expect(calls()).toMatchObject([{ body: { options: old } }]))
+    await waitFor(() => expect(calls()).toMatchObject([{ body: { options: { ...old, autoplay: false } } }]))
   })
 
   it("offers partner branding only where an offer shows it, and starts it unticked", () => {

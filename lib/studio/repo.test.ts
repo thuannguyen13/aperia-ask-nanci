@@ -4,6 +4,7 @@ import { createPgliteDb, type Db } from "./db"
 import {
   createDemo, createLink, deleteDemo, getDemo, listDemos, listLinks, recordSighting, resolveLink, updateDemo, updateLink,
 } from "./repo"
+import { STUDIO_SCHEMA } from "./schema"
 
 let db: Db
 beforeEach(() => { db = createPgliteDb() })
@@ -49,6 +50,20 @@ describe("demos", () => {
     await createDemo(db, { name: "Acme", from: "tib" })
     await updateDemo(db, "acme", { tokens: { primary: "#ff0000" } })
     expect((await updateDemo(db, "acme", { tokens: null })).tokens).toBeNull()
+  })
+
+  it("keeps an autoplay setting for each audience, and changes one at a time", async () => {
+    expect(await createDemo(db, { name: "Acme", from: "tib" })).toMatchObject({ autoplay: { sales: false, "leave-behind": true } })
+    await updateDemo(db, "acme", { autoplay: { sales: true } })
+    await updateDemo(db, "acme", { name: "Acme Bank" })
+    expect((await updateDemo(db, "acme", { autoplay: { "leave-behind": false } })).autoplay).toEqual({ sales: true, "leave-behind": false })
+  })
+
+  it("adds the autoplay settings to a database made before them", async () => {
+    await createDemo(db, { name: "Acme", from: "tib" })
+    await db.query("ALTER TABLE studio_demos DROP COLUMN autoplay_sales, DROP COLUMN autoplay_leave_behind")
+    for (const statement of STUDIO_SCHEMA) await db.query(statement)
+    expect(await getDemo(db, "acme")).toMatchObject({ autoplay: { sales: false, "leave-behind": true } })
   })
 
   it("deletes its links with it", async () => {

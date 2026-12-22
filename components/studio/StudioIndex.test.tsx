@@ -6,7 +6,7 @@ const router = { push: vi.fn() }
 vi.mock("next/navigation", () => ({ useRouter: () => router }))
 afterEach(() => vi.unstubAllGlobals())
 
-const demo = (id: string, name: string) => ({ id, name, target: "aperia", tokens: { primary: "#111111" }, logo: null, createdAt: "2026-12-10T00:00:00Z", updatedAt: "2026-12-10T00:00:00Z", linkCount: 1, sites: [] })
+const demo = (id: string, name: string) => ({ id, name, target: "aperia", tokens: { primary: "#111111" }, logo: null, autoplay: { sales: false, "leave-behind": true }, createdAt: "2026-12-10T00:00:00Z", updatedAt: "2026-12-10T00:00:00Z", linkCount: 1, sites: [] })
 
 it("shows a demo by its own address, and copies the white-label demo unless another is picked", async () => {
   const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => new Response(JSON.stringify(init?.method === "POST" ? demo("acme", "Acme") : [demo("generic", "Generic"), demo("placeholder", "White label")])))
