@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { parseMode } from "./embed-demo-config"
+import { parseMode, toStillMode } from "./embed-demo-config"
 
 const OTHER_MODES = [null, "", "clover", "business-owner", "iso", "concept-embed", "vw", "abc", "concept", "concept-nav", "titan", "titan-embed", "talus", "talus-embed", "amex", "tib", "woodforest", "placeholder", "onboarding", "unknown"]
+
+describe("toStillMode", () => {
+  it.each(["tib", "carrier", "talus", null])("shows mode=%s as the standard welcome screen in its own brand", (mode) => {
+    expect(toStillMode(parseMode(mode))).toMatchObject({ theme: parseMode(mode).theme, isEmbed: true, embedVariant: "abc", catalog: false, scope: null, intro: null })
+  })
+})
 
 describe("parseMode", () => {
   it("narrows mode=resy to the Resy scope on the concept catalog", () => {

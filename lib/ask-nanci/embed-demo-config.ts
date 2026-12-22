@@ -110,6 +110,15 @@ export function parseMode(mode: string | null): ParsedMode {
   }
 }
 
+/**
+ * The mode as Demo Studio's image shows it: the standard welcome screen in the mode's
+ * brand, with no sidebar. Unscoped, because a scope's questions include follow-ups that
+ * make no sense before a conversation, and there are too many of them to fit.
+ */
+export function toStillMode(mode: ParsedMode): ParsedMode {
+  return { ...mode, isEmbed: true, embedVariant: "abc", isConceptVersion: false, catalog: false, intro: null, scope: null }
+}
+
 import { CLOVER_CONVERSATIONS } from "./data/flows.clover"
 import { ISO_SCRIPTED_CONVERSATIONS } from "./data/flows.iso"
 

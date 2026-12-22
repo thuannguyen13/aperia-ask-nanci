@@ -29,7 +29,8 @@ export default defineConfig({
   webServer: {
     command: "npm run dev",
     url: BASE_URL,
-    env: { PORT: String(PORT) },
+    // Without a password the studio is open in development, whatever .env.local sets.
+    env: { PORT: String(PORT), STUDIO_PASSWORD: "" },
     reuseExistingServer: !process.env.CI,
     // dev + turbopack first compile is slow.
     timeout: 180_000,

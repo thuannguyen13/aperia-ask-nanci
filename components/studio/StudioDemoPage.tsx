@@ -17,6 +17,7 @@ import { DEFAULT_LINK_OPTIONS, demoPath, listPlaces, type DemoTab, type StudioDe
 import { ConfirmDelete } from "./ConfirmDelete"
 import { DemoDialog } from "./DemoDialog"
 import { DemoSwatch } from "./DemoSwatch"
+import { DownloadImageButton } from "./DownloadImageButton"
 import { LinkActivitySheet } from "./LinkActivitySheet"
 import { LinkDialog, type LinkDraft } from "./LinkDialog"
 import { LinkTable } from "./LinkTable"
@@ -141,7 +142,12 @@ export function StudioDemoPage({ id, tab: startTab = "theme", linkAlias }: { id:
               <TabsTrigger value="theme" className="px-3">Theme</TabsTrigger>
               <TabsTrigger value="links" className="px-3">Links</TabsTrigger>
             </TabsList>
-            {tab === "theme" && <Button onClick={() => setEditing({ kind: "theme" })}><Paintbrush />Edit Theme</Button>}
+            {tab === "theme" && (
+              <div className="flex gap-2">
+                <DownloadImageButton demo={demo} />
+                <Button onClick={() => setEditing({ kind: "theme" })}><Paintbrush />Edit Theme</Button>
+              </div>
+            )}
             {tab === "links" && <Button onClick={() => setEditing({ kind: "link" })}><Plus />Add Link</Button>}
           </div>
 
