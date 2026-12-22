@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Check, Code, Copy, MessageSquare, Pipette, RotateCcw, Save, SquarePen } from "lucide-react"
+import { Check, Code, Copy, MessageSquare, Pipette, RotateCcw, Save, SquarePen, Undo2 } from "lucide-react"
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, AlertDescription, AlertTitle, Avatar, AvatarFallback, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator, Button, Calendar, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Command, CommandGroup, CommandInput, CommandItem, CommandList, Field, FieldDescription, FieldLabel, Input, Label, Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious, Progress, RadioGroup, RadioGroupItem, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Slider, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs, TabsList, TabsTrigger, Textarea, Toggle, ToggleGroup, ToggleGroupItem,
 } from "aperia-ds5"
@@ -648,13 +648,17 @@ function Wall({ vars, logo, name }: { vars: React.CSSProperties; logo: string | 
  * built-in theme. `onSave` receives every token, and the logo only when one was uploaded.
  */
 export function ThemeGenerator({
-  name, preset: builtIn, tokens: savedTokens, logo: savedLogo, onSave,
+  name, preset: builtIn, tokens: savedTokens, logo: savedLogo, onSave, backToBuiltIn, onUnsavedChange,
 }: {
   name: string
   preset: ThemeId
   tokens: Tokens | null
   logo: string | null
   onSave: (theme: { tokens: Tokens; logo: string | null }) => Promise<void>
+  /** Drops the demo's own theme. Left out when the demo already uses the built-in one. */
+  backToBuiltIn?: { label: string; onClick: () => void }
+  /** Told whether there are edits that closing the editor would lose. Pass a stable function. */
+  onUnsavedChange?: (unsaved: boolean) => void
 }) {
   const [preset, setPreset] = useState<ThemeId | typeof SHADCN_PRESET>(builtIn)
   const [themeName, setThemeName] = useState(name)
@@ -707,6 +711,15 @@ export function ThemeGenerator({
     resolver.dispose()
     probe.remove()
   }, [preset, seedNonce])
+
+  const colorsUnsaved = savedTokens
+    ? !!tokens && ALL_TOKENS.some((k) => tokens[k] !== savedTokens[k])
+    : preset !== builtIn || (!!tokens && !!seeded && ALL_TOKENS.some((k) => tokens[k] !== seeded[k]))
+  const unsaved = colorsUnsaved || logo !== savedLogo
+  useEffect(() => {
+    onUnsavedChange?.(unsaved)
+    return () => onUnsavedChange?.(false)
+  }, [unsaved, onUnsavedChange])
 
   if (!tokens || !seeded) return <div className="min-h-screen bg-background" />
 
@@ -784,6 +797,12 @@ export function ThemeGenerator({
               {logoNote && <FieldDescription>{logoNote}</FieldDescription>}
             </Field>
             <div className="ml-auto flex items-center gap-2">
+              {backToBuiltIn && (
+                <Button variant="outline" onClick={backToBuiltIn.onClick} className="focus-visible:border-foreground focus-visible:ring-foreground/20">
+                  <Undo2 className="size-3.5" />
+                  Back to {backToBuiltIn.label}
+                </Button>
+              )}
               {/* Discards every edit by re-seeding the same preset; inert while clean. */}
               <Button
                

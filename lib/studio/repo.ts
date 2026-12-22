@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto"
 import { DEMO_TARGETS, findDemoTarget, listDemoFlows } from "../ask-nanci/demo-link"
 import type { Db } from "./db"
 import {
-  ALIAS_REDIRECT_DAYS, DEFAULT_LINK_OPTIONS, isValidAlias, toAlias,
-  type LinkOptions, type StudioDemo, type StudioLinkRecord,
+  DEFAULT_LINK_OPTIONS, REDIRECT_DAYS, RESERVED_DEMO_IDS, isValidAlias, toAlias,
+  type DemoPatch, type LinkOptions, type StudioDemo, type StudioLinkRecord,
 } from "./types"
 
 // Every read and write the studio makes. Takes the connection as an argument, so tests
@@ -72,33 +72,65 @@ export async function getDemo(db: Db, id: string): Promise<StudioDemo> {
   return toDemo(row)
 }
 
+/**
+ * An id is free when no other demo has it now, or had it recently enough that its old
+ * links still redirect. Handing it out sooner would open another demo in those embeds.
+ */
+async function assertDemoIdFree(db: Db, id: string, exceptDemoId?: string) {
+  if (RESERVED_DEMO_IDS.includes(id)) throw new StudioError(409, `${id} is used by the studio itself. Pick another one.`)
+  const taken = await db.query("SELECT 1 FROM studio_demos WHERE id = $1", [id])
+  if (taken.length) throw new StudioError(409, `A demo called ${id} already exists. Pick another one.`)
+  const [old] = await db.query<{ demo_id: string }>(
+    "SELECT demo_id FROM studio_demo_history WHERE id = $1 AND changed_at > now() - make_interval(days => $2)",
+    [id, REDIRECT_DAYS],
+  )
+  if (old && old.demo_id !== exceptDemoId) throw new StudioError(409, `Links under /d/${id} still redirect to ${old.demo_id}. Pick another one.`)
+}
+
 export async function createDemo(db: Db, input: { name: string; target: string; id?: string }): Promise<StudioDemo> {
   const id = input.id ?? toAlias(input.name)
   if (!isValidAlias(id)) throw new StudioError(400, "Give the demo a name with at least one letter or number.")
   if (!DEMO_TARGETS.some((t) => t.id === input.target)) throw new StudioError(400, `Unknown brand ${input.target}.`)
-  const taken = await db.query("SELECT 1 FROM studio_demos WHERE id = $1", [id])
-  if (taken.length) throw new StudioError(409, `A demo called ${id} already exists. Pick another name.`)
+  await assertDemoIdFree(db, id)
   await db.query("INSERT INTO studio_demos (id, name, target) VALUES ($1, $2, $3)", [id, input.name.trim(), input.target])
   // A new demo opens on its welcome screen through one link, so it can be shared at once.
   await createLink(db, id, { name: "Home", options: { ...DEFAULT_LINK_OPTIONS, autoplay: false } })
   return getDemo(db, id)
 }
 
-export async function updateDemo(
-  db: Db, id: string, patch: Partial<Pick<StudioDemo, "name" | "tokens" | "logo">>,
-): Promise<StudioDemo> {
+/**
+ * Update a demo. A new name never changes the id; only an explicit `id` does, and the
+ * old one is kept in the history so links under it keep redirecting.
+ */
+export async function updateDemo(db: Db, id: string, patch: DemoPatch): Promise<StudioDemo> {
   await getDemo(db, id)
+  const nextId = patch.id ?? id
+  if (nextId !== id) {
+    if (!isValidAlias(nextId)) throw new StudioError(400, "Use lowercase letters, numbers and single hyphens in a URL.")
+    await assertDemoIdFree(db, nextId, id)
+  }
   if (patch.logo && patch.logo.length > 400_000) throw new StudioError(400, "The logo is over 300 KB. Use a smaller file or an SVG.")
+  // One statement, because Neon runs each call on its own: a rename that stopped half
+  // way would leave the old links with nowhere to go. Links follow by foreign key.
   await db.query(
-    `UPDATE studio_demos SET
+    `WITH retaken AS (
+       DELETE FROM studio_demo_history WHERE id = $7::text AND $7::text <> $1::text
+     ), kept AS (
+       INSERT INTO studio_demo_history (id, demo_id) SELECT $1::text, $7::text WHERE $7::text <> $1::text
+       ON CONFLICT (id) DO UPDATE SET demo_id = EXCLUDED.demo_id, changed_at = now()
+     ), aliases AS (
+       UPDATE studio_alias_history SET demo_id = $7::text WHERE demo_id = $1::text AND $7::text <> $1::text
+     )
+     UPDATE studio_demos SET
+       id = $7::text,
        name = COALESCE($2, name),
        tokens = CASE WHEN $3::boolean THEN $4::jsonb ELSE tokens END,
        logo = CASE WHEN $5::boolean THEN $6 ELSE logo END,
        updated_at = now()
-     WHERE id = $1`,
-    [id, patch.name?.trim() || null, "tokens" in patch, patch.tokens ? JSON.stringify(patch.tokens) : null, "logo" in patch, patch.logo ?? null],
+     WHERE id = $1::text`,
+    [id, patch.name?.trim() || null, "tokens" in patch, patch.tokens ? JSON.stringify(patch.tokens) : null, "logo" in patch, patch.logo ?? null, nextId],
   )
-  return getDemo(db, id)
+  return getDemo(db, nextId)
 }
 
 export async function deleteDemo(db: Db, id: string) {
@@ -181,16 +213,24 @@ export type Resolved =
   | { kind: "moved"; demoId: string; alias: string }
   | { kind: "missing" }
 
-/** What `/d/<demo>/<alias>` points at: the link, a link that changed alias, or nothing. */
+/** What `/d/<demo>/<alias>` points at: the link, a link whose demo or alias changed, or nothing. */
 export async function resolveLink(db: Db, demoId: string, alias: string): Promise<Resolved> {
   const [row] = await db.query<LinkRow>(`${LINK_SELECT} WHERE l.demo_id = $1 AND l.alias = $2`, [demoId, alias])
   if (row) return { kind: "link", demo: await getDemo(db, demoId), link: toLink(row) }
   const [old] = await db.query<{ alias: string }>(
     `SELECT l.alias FROM studio_alias_history h JOIN studio_links l ON l.id = h.link_id
      WHERE h.demo_id = $1 AND h.alias = $2 AND h.changed_at > now() - make_interval(days => $3)`,
-    [demoId, alias, ALIAS_REDIRECT_DAYS],
+    [demoId, alias, REDIRECT_DAYS],
   )
-  return old ? { kind: "moved", demoId, alias: old.alias } : { kind: "missing" }
+  if (old) return { kind: "moved", demoId, alias: old.alias }
+  const [renamed] = await db.query<{ demo_id: string }>(
+    `SELECT demo_id FROM studio_demo_history
+     WHERE id = $1 AND demo_id <> $1 AND changed_at > now() - make_interval(days => $2)`,
+    [demoId, REDIRECT_DAYS],
+  )
+  if (!renamed) return { kind: "missing" }
+  const target = await resolveLink(db, renamed.demo_id, alias)
+  return target.kind === "link" ? { kind: "moved", demoId: renamed.demo_id, alias } : target
 }
 
 /** Remember one more site a link was opened from. */

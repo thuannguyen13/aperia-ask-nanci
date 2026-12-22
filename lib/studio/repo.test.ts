@@ -44,6 +44,58 @@ describe("demos", () => {
   })
 })
 
+describe("a demo's URL", () => {
+  beforeEach(async () => { await createDemo(db, { name: "Acme", target: "tib" }) })
+
+  it("stays the same when the demo is renamed", async () => {
+    expect(await updateDemo(db, "acme", { name: "Acme Bank" })).toMatchObject({ id: "acme", name: "Acme Bank" })
+  })
+
+  it("changes with its links, and the old URL redirects", async () => {
+    expect(await updateDemo(db, "acme", { id: "zenith", name: "Zenith" })).toMatchObject({ id: "zenith", name: "Zenith", linkCount: 1 })
+    expect((await resolveLink(db, "zenith", "home")).kind).toBe("link")
+    expect(await resolveLink(db, "acme", "home")).toEqual({ kind: "moved", demoId: "zenith", alias: "home" })
+    expect((await resolveLink(db, "acme", "nope")).kind).toBe("missing")
+  })
+
+  it("redirects straight to the current URL after two changes", async () => {
+    await updateDemo(db, "acme", { id: "b" })
+    await updateDemo(db, "b", { id: "c" })
+    expect(await resolveLink(db, "acme", "home")).toEqual({ kind: "moved", demoId: "c", alias: "home" })
+    expect(await resolveLink(db, "b", "home")).toEqual({ kind: "moved", demoId: "c", alias: "home" })
+  })
+
+  it("keeps an old alias redirecting, under the old URL and the new one", async () => {
+    const link = await createLink(db, "acme", { name: "Cash flow" })
+    await updateLink(db, link.id, { alias: "cash" })
+    await updateDemo(db, "acme", { id: "zenith" })
+    for (const id of ["acme", "zenith"]) expect(await resolveLink(db, id, "cash-flow")).toEqual({ kind: "moved", demoId: "zenith", alias: "cash" })
+  })
+
+  it("can go back to its old URL", async () => {
+    await updateDemo(db, "acme", { id: "zenith" })
+    await updateDemo(db, "zenith", { id: "acme" })
+    expect((await resolveLink(db, "acme", "home")).kind).toBe("link")
+    expect(await resolveLink(db, "zenith", "home")).toMatchObject({ kind: "moved", demoId: "acme" })
+  })
+
+  it("is not given to another demo while old links still redirect", async () => {
+    await updateDemo(db, "acme", { id: "zenith" })
+    await expect(createDemo(db, { name: "Acme", target: "tib" })).rejects.toMatchObject({ status: 409 })
+    await db.query("UPDATE studio_demo_history SET changed_at = now() - interval '31 days'")
+    expect((await resolveLink(db, "acme", "home")).kind).toBe("missing")
+    await expect(createDemo(db, { name: "Acme", target: "tib" })).resolves.toMatchObject({ id: "acme" })
+  })
+
+  it("rejects a taken, malformed or reserved URL and leaves the demo as it was", async () => {
+    await createDemo(db, { name: "Other", target: "tib" })
+    await expect(updateDemo(db, "acme", { id: "other" })).rejects.toMatchObject({ status: 409 })
+    await expect(updateDemo(db, "acme", { id: "Not a url" })).rejects.toMatchObject({ status: 400 })
+    await expect(updateDemo(db, "acme", { id: "login" })).rejects.toMatchObject({ status: 409 })
+    expect((await getDemo(db, "acme")).id).toBe("acme")
+  })
+})
+
 describe("links", () => {
   beforeEach(async () => { await createDemo(db, { name: "Acme", target: "tib" }) })
 

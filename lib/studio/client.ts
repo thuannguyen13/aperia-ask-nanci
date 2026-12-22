@@ -1,4 +1,4 @@
-import type { LinkOptions, StudioDemo, StudioLinkRecord } from "./types"
+import type { DemoPatch, LinkOptions, StudioDemo, StudioLinkRecord } from "./types"
 
 // The studio pages' calls to /api/studio. A failure throws an Error carrying the
 // server's message, written to be shown to the person as it is.
@@ -18,7 +18,7 @@ async function call<T>(path: string, init?: { method?: string; body?: unknown })
 export const fetchDemos = () => call<StudioDemo[]>("/demos")
 export const fetchDemo = (id: string) => call<{ demo: StudioDemo; links: StudioLinkRecord[] }>(`/demos/${id}`)
 export const createDemo = (name: string, target: string) => call<StudioDemo>("/demos", { method: "POST", body: { name, target } })
-export const updateDemo = (id: string, patch: Partial<Pick<StudioDemo, "name" | "tokens" | "logo">>) =>
+export const updateDemo = (id: string, patch: DemoPatch) =>
   call<StudioDemo>(`/demos/${id}`, { method: "PATCH", body: patch })
 export const deleteDemo = (id: string) => call<void>(`/demos/${id}`, { method: "DELETE" })
 

@@ -12,7 +12,7 @@ import {
 import { findDemoTarget, listDemoFlows, type DemoLayout } from "@/lib/ask-nanci/demo-link"
 import { createLink, deleteLink, fetchDemo, updateLink } from "@/lib/studio/client"
 import { buildLinkDestination } from "@/lib/studio/short-link"
-import { editorPath, formatOrigin, isValidAlias, linkPath, toAlias, type LinkOptions, type StudioDemo, type StudioLinkRecord } from "@/lib/studio/types"
+import { cleanAliasInput, editorPath, formatOrigin, isValidAlias, linkPath, type LinkOptions, type StudioDemo, type StudioLinkRecord } from "@/lib/studio/types"
 
 // One link's own page: its settings beside a live preview, at /studio/<demo>/<alias>.
 // Follows aperia-ds5 Patterns, Forms: switches save as they flip, the other fields save
@@ -178,7 +178,7 @@ function LinkEditor({
             </Field>
             <Field>
               <FieldLabel htmlFor="link-alias">Alias</FieldLabel>
-              <Input id="link-alias" value={alias} onChange={(e) => setAlias(toAlias(e.target.value) || e.target.value.toLowerCase())} className="font-mono" />
+              <Input id="link-alias" value={alias} onChange={(e) => setAlias(cleanAliasInput(e.target.value))} className="font-mono" />
               <FieldDescription>
                 {aliasChanged && !isValidAlias(alias) ? "Use lowercase letters, numbers and single hyphens." : `The link is /d/${demo.id}/${alias || "…"}`}
               </FieldDescription>

@@ -34,6 +34,12 @@ export const STUDIO_SCHEMA = [
     changed_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (demo_id, alias)
   )`,
+  // An id a demo used to have, so links under the old URL keep working for a while.
+  `CREATE TABLE IF NOT EXISTS studio_demo_history (
+    id text PRIMARY KEY,
+    demo_id text NOT NULL REFERENCES studio_demos(id) ON DELETE CASCADE ON UPDATE CASCADE,
+    changed_at timestamptz NOT NULL DEFAULT now()
+  )`,
   // Each site a link was opened from, once per site.
   `CREATE TABLE IF NOT EXISTS studio_sightings (
     link_id text NOT NULL REFERENCES studio_links(id) ON DELETE CASCADE,
