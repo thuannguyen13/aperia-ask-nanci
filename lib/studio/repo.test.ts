@@ -17,35 +17,49 @@ describe("demos", () => {
   })
 
   it("starts a new demo with a Home link", async () => {
-    await createDemo(db, { name: "Acme", target: "tib" })
+    await createDemo(db, { name: "Acme", from: "tib" })
     expect(await listLinks(db, "acme")).toMatchObject([{ alias: "home", options: { flow: null } }])
   })
 
+  it("copies the theme of the demo it starts from, then leaves that demo alone", async () => {
+    await createDemo(db, { name: "Acme", from: "carrier" })
+    await updateDemo(db, "acme", { tokens: { primary: "#ff0000" }, logo: "data:x" })
+    const copy = await createDemo(db, { name: "Zenith", from: "acme" })
+    expect(copy).toMatchObject({ target: "carrier", tokens: { primary: "#ff0000" }, logo: "data:x" })
+    await updateDemo(db, "acme", { tokens: { primary: "#00ff00" } })
+    await deleteDemo(db, "acme")
+    expect(await getDemo(db, "zenith")).toMatchObject({ tokens: { primary: "#ff0000" }, logo: "data:x" })
+  })
+
+  it("rejects a demo to start from that does not exist", async () => {
+    await expect(createDemo(db, { name: "Acme", from: "nope" })).rejects.toMatchObject({ status: 404 })
+  })
+
   it("rejects a second demo with the same id", async () => {
-    await createDemo(db, { name: "Acme Bank", target: "tib" })
-    await expect(createDemo(db, { name: "acme bank", target: "tib" })).rejects.toMatchObject({ status: 409 })
+    await createDemo(db, { name: "Acme Bank", from: "tib" })
+    await expect(createDemo(db, { name: "acme bank", from: "tib" })).rejects.toMatchObject({ status: 409 })
   })
 
   it("rejects an oversized logo", async () => {
-    await createDemo(db, { name: "Acme", target: "tib" })
+    await createDemo(db, { name: "Acme", from: "tib" })
     await expect(updateDemo(db, "acme", { logo: "x".repeat(400_001) })).rejects.toMatchObject({ status: 400 })
   })
 
   it("clears its colour overrides when tokens is set to null", async () => {
-    await createDemo(db, { name: "Acme", target: "tib" })
+    await createDemo(db, { name: "Acme", from: "tib" })
     await updateDemo(db, "acme", { tokens: { primary: "#ff0000" } })
     expect((await updateDemo(db, "acme", { tokens: null })).tokens).toBeNull()
   })
 
   it("deletes its links with it", async () => {
-    await createDemo(db, { name: "Acme", target: "tib" })
+    await createDemo(db, { name: "Acme", from: "tib" })
     await deleteDemo(db, "acme")
     expect(await listLinks(db, "acme")).toEqual([])
   })
 })
 
 describe("a demo's URL", () => {
-  beforeEach(async () => { await createDemo(db, { name: "Acme", target: "tib" }) })
+  beforeEach(async () => { await createDemo(db, { name: "Acme", from: "tib" }) })
 
   it("stays the same when the demo is renamed", async () => {
     expect(await updateDemo(db, "acme", { name: "Acme Bank" })).toMatchObject({ id: "acme", name: "Acme Bank" })
@@ -81,14 +95,14 @@ describe("a demo's URL", () => {
 
   it("is not given to another demo while old links still redirect", async () => {
     await updateDemo(db, "acme", { id: "zenith" })
-    await expect(createDemo(db, { name: "Acme", target: "tib" })).rejects.toMatchObject({ status: 409 })
+    await expect(createDemo(db, { name: "Acme", from: "tib" })).rejects.toMatchObject({ status: 409 })
     await db.query("UPDATE studio_demo_history SET changed_at = now() - interval '31 days'")
     expect((await resolveLink(db, "acme", "home")).kind).toBe("missing")
-    await expect(createDemo(db, { name: "Acme", target: "tib" })).resolves.toMatchObject({ id: "acme" })
+    await expect(createDemo(db, { name: "Acme", from: "tib" })).resolves.toMatchObject({ id: "acme" })
   })
 
   it("rejects a taken, malformed or reserved URL and leaves the demo as it was", async () => {
-    await createDemo(db, { name: "Other", target: "tib" })
+    await createDemo(db, { name: "Other", from: "tib" })
     await expect(updateDemo(db, "acme", { id: "other" })).rejects.toMatchObject({ status: 409 })
     await expect(updateDemo(db, "acme", { id: "Not a url" })).rejects.toMatchObject({ status: 400 })
     await expect(updateDemo(db, "acme", { id: "login" })).rejects.toMatchObject({ status: 409 })
@@ -97,7 +111,7 @@ describe("a demo's URL", () => {
 })
 
 describe("links", () => {
-  beforeEach(async () => { await createDemo(db, { name: "Acme", target: "tib" }) })
+  beforeEach(async () => { await createDemo(db, { name: "Acme", from: "tib" }) })
 
   it("takes its alias from the name", async () => {
     expect((await createLink(db, "acme", { name: "Cash Flow!" })).alias).toBe("cash-flow")
@@ -106,7 +120,7 @@ describe("links", () => {
   it("rejects a duplicate alias within a demo, and allows it in another demo", async () => {
     await createLink(db, "acme", { name: "Cash flow" })
     await expect(createLink(db, "acme", { name: "cash flow" })).rejects.toMatchObject({ status: 409 })
-    await createDemo(db, { name: "Other", target: "tib" })
+    await createDemo(db, { name: "Other", from: "tib" })
     await expect(createLink(db, "other", { name: "Cash flow" })).resolves.toMatchObject({ alias: "cash-flow" })
   })
 

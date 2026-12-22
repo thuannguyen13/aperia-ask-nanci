@@ -8,7 +8,7 @@ export type LinkOptions = Omit<DemoLinkOptions, "target">
 export interface StudioDemo {
   id: string
   name: string
-  /** A DEMO_TARGETS id: the mode, built-in theme and flow scope. */
+  /** A DEMO_TARGETS id: the mode and flows the demo plays, and the theme under its own colours. Not shown in the studio. */
   target: string
   /** Overrides on the built-in theme's colours; null keeps them as they are. */
   tokens: Record<string, string> | null

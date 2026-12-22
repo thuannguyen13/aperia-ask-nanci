@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Plus, Search } from "lucide-react"
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldDescription, FieldLabel, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "aperia-ds5"
-import { DEMO_TARGETS, findDemoTarget } from "@/lib/ask-nanci/demo-link"
 import { createDemo, fetchDemos } from "@/lib/studio/client"
 import { listSites, type StudioDemo } from "@/lib/studio/types"
 import { DemoSwatch } from "./DemoSwatch"
@@ -14,10 +13,14 @@ import { StudioRow } from "./StudioRow"
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
 
-function NewDemoDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+/** The white-label demo, which a new demo copies until someone picks another. */
+const BLANK_DEMO = "placeholder"
+
+function NewDemoDialog({ demos, open, onOpenChange }: { demos: StudioDemo[]; open: boolean; onOpenChange: (o: boolean) => void }) {
   const router = useRouter()
   const [name, setName] = useState("")
-  const [target, setTarget] = useState("placeholder")
+  const [picked, setPicked] = useState<string | null>(null)
+  const from = picked ?? (demos.find((d) => d.id === BLANK_DEMO) ?? demos[0])?.id ?? BLANK_DEMO
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -26,7 +29,7 @@ function NewDemoDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
     setBusy(true)
     setError(null)
     try {
-      const demo = await createDemo(name, target)
+      const demo = await createDemo(name, from)
       router.push(`/studio/${demo.id}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
@@ -40,21 +43,21 @@ function NewDemoDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
         <form onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>New demo</DialogTitle>
-            <DialogDescription>Name the brand or prospect, and pick the built-in brand it starts from. Change its colours and logo on the next page.</DialogDescription>
+            <DialogDescription>Name the brand or prospect. Change its colors and logo on the next page.</DialogDescription>
           </DialogHeader>
           <Field>
             <FieldLabel htmlFor="demo-name">Name</FieldLabel>
             <Input id="demo-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme Bank" autoFocus required />
           </Field>
           <Field>
-            <FieldLabel>Starts from</FieldLabel>
-            <Select value={target} onValueChange={setTarget}>
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+            <FieldLabel htmlFor="demo-from">Copy From</FieldLabel>
+            <Select value={from} onValueChange={setPicked}>
+              <SelectTrigger id="demo-from" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent position="popper">
-                {DEMO_TARGETS.map((t) => <SelectItem key={t.id} value={t.id}>{t.label}</SelectItem>)}
+                {[...demos].sort((a, b) => a.name.localeCompare(b.name)).map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
               </SelectContent>
             </Select>
-            <FieldDescription>This also sets which flows the demo can play. ABC Carrier and Resy have their own flows.</FieldDescription>
+            <FieldDescription>The new demo gets a copy of its theme and plays the same flows. Links are not copied.</FieldDescription>
           </Field>
           {error && <p className="text-xs text-destructive">{error}</p>}
           <DialogFooter>
@@ -90,7 +93,7 @@ export function StudioIndex() {
             <h1 className="text-3xl font-semibold text-foreground">Demo Studio</h1>
             <p className="mt-2 text-sm text-muted-foreground">Each demo is a brand with its own theme and links.</p>
           </div>
-          <Button onClick={() => setCreating(true)}><Plus className="size-3.5" />New demo</Button>
+          <Button disabled={!demos} onClick={() => setCreating(true)}><Plus className="size-3.5" />New demo</Button>
         </header>
 
         <div className="relative mt-8">
@@ -110,7 +113,7 @@ export function StudioIndex() {
                 href={`/studio/${d.id}`}
                 media={<DemoSwatch demo={d} />}
                 title={d.name}
-                description={`/d/${d.id}${findDemoTarget(d.target).label !== d.name ? `, based on ${findDemoTarget(d.target).label}` : ""}${d.tokens || d.logo ? ", own theme" : ""}`}
+                description={`/d/${d.id}`}
                 meta={[
                   `${d.linkCount} ${d.linkCount === 1 ? "link" : "links"}`,
                   listSites(d.sites).join(", ") || "Not seen on a site yet",
@@ -121,7 +124,7 @@ export function StudioIndex() {
           </div>
         )}
       </div>
-      <NewDemoDialog open={creating} onOpenChange={setCreating} />
+      <NewDemoDialog demos={demos ?? []} open={creating} onOpenChange={setCreating} />
     </div>
   )
 }

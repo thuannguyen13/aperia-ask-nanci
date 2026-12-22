@@ -73,7 +73,6 @@ export function StudioDemoPage({ id, tab: startTab = "theme", linkAlias }: { id:
   }
 
   const target = findDemoTarget(demo.target)
-  const ownTheme = !!(demo.tokens || demo.logo)
   const preview = buildLinkDestination(demo, { ...DEFAULT_LINK_OPTIONS, autoplay: false })
   const places = [...new Set(links.flatMap(listPlaces))]
   const close = () => setEditing(null)
@@ -118,9 +117,7 @@ export function StudioDemoPage({ id, tab: startTab = "theme", linkAlias }: { id:
         <header className="mt-4 flex items-start gap-4">
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-2xl font-semibold text-foreground">{demo.name}</h1>
-            <p className="truncate text-xs text-muted-foreground">
-              <span className="font-mono">/d/{demo.id}</span>, based on {target.label}
-            </p>
+            <p className="truncate font-mono text-xs text-muted-foreground">/d/{demo.id}</p>
           </div>
           <div className="hidden shrink-0 gap-2 lg:flex">
             <Button variant="outline" onClick={() => setEditing({ kind: "demo" })}><Pencil />Edit Demo</Button>
@@ -153,7 +150,7 @@ export function StudioDemoPage({ id, tab: startTab = "theme", linkAlias }: { id:
               <div className="flex flex-wrap items-center gap-4 border-b p-4">
                 <DemoSwatch demo={demo} />
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-sm font-medium text-foreground">{ownTheme ? "Custom theme" : `${target.label} theme`}</h2>
+                  <h2 className="text-sm font-medium text-foreground">{demo.name} theme</h2>
                   <p className="text-xs text-muted-foreground">Used by {countLinks(links.length)}</p>
                 </div>
                 {demo.tokens && (

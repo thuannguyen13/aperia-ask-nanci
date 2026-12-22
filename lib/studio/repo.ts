@@ -87,12 +87,14 @@ async function assertDemoIdFree(db: Db, id: string, exceptDemoId?: string) {
   if (old && old.demo_id !== exceptDemoId) throw new StudioError(409, `Links under /d/${id} still redirect to ${old.demo_id}. Pick another one.`)
 }
 
-export async function createDemo(db: Db, input: { name: string; target: string; id?: string }): Promise<StudioDemo> {
+/** Adds a demo with a copy of another one's theme. The two are separate from then on. */
+export async function createDemo(db: Db, input: { name: string; from: string; id?: string }): Promise<StudioDemo> {
   const id = input.id ?? toAlias(input.name)
   if (!isValidAlias(id)) throw new StudioError(400, "Give the demo a name with at least one letter or number.")
-  if (!DEMO_TARGETS.some((t) => t.id === input.target)) throw new StudioError(400, `Unknown brand ${input.target}.`)
+  await seedBuiltInDemos(db)
+  const source = await getDemo(db, input.from)
   await assertDemoIdFree(db, id)
-  await db.query("INSERT INTO studio_demos (id, name, target) VALUES ($1, $2, $3)", [id, input.name.trim(), input.target])
+  await db.query("INSERT INTO studio_demos (id, name, target, tokens, logo) SELECT $1, $2, target, tokens, logo FROM studio_demos WHERE id = $3", [id, input.name.trim(), source.id])
   // A new demo opens on its welcome screen through one link, so it can be shared at once.
   await createLink(db, id, { name: "Home", options: { ...DEFAULT_LINK_OPTIONS, autoplay: false } })
   return getDemo(db, id)

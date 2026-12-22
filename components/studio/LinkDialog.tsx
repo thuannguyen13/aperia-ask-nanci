@@ -101,7 +101,7 @@ export function LinkDialog({
                 </Field>
               ))}
             </RadioGroup>
-            {options.layout === "widget" && !target.widget && <FieldDescription>{target.label} has no widget, so this opens the full page.</FieldDescription>}
+            {options.layout === "widget" && !target.widget && <FieldDescription>This demo has no widget, so the link opens the full page.</FieldDescription>}
           </Field>
           <Field>
             <FieldLabel htmlFor="link-flow">Flow</FieldLabel>
