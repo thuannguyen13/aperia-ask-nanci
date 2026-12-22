@@ -8,6 +8,8 @@ import {
   CONCEPT_FLOW_SLUGS,
   CONCEPT_ALL_PROMPTS,
   CONCEPT_MANUAL_PROMPTS,
+  CONCEPT_FLOW15_FOLLOWUP,
+  continuesFlow,
   promptsInScope,
   CONCEPT_FLOW28_SEND,
   isAwaitingFlow28Send,
@@ -670,5 +672,19 @@ describe("Autoplay script", () => {
   it("leaves a flow without follow-ups as it is, and lets a looping flow rest", () => {
     for (const slug of ["1", "16", "20", "28"]) expect(getAutoplayScript(CONCEPT_FLOW_SLUGS[slug])).toEqual(CONCEPT_SCRIPTED_CONVERSATIONS[CONCEPT_FLOW_SLUGS[slug]])
     expect(getAutoplayScript(CONCEPT_FLOW_SLUGS["24"])).toEqual(CONCEPT_SCRIPTED_CONVERSATIONS[CONCEPT_FLOW_SLUGS["24"]])
+  })
+})
+
+// A link pinned to one flow hides chips that lead elsewhere. Another flow's follow-up once passed.
+describe("continuesFlow", () => {
+  it("accepts a flow's own follow-up and rejects another flow's", () => {
+    expect(continuesFlow(CONCEPT_FLOW_SLUGS["15"], CONCEPT_FLOW15_FOLLOWUP)).toBe(true)
+    expect(continuesFlow(CONCEPT_FLOW_SLUGS["13"], CONCEPT_FLOW15_FOLLOWUP)).toBe(false)
+  })
+
+  it("accepts a follow-up flow that the script itself leads into", () => {
+    expect(continuesFlow(CONCEPT_FLOW_SLUGS["6"], "Show me my work queue")).toBe(true)
+    expect(continuesFlow(CONCEPT_FLOW_SLUGS["6"], "Start with the quick wins")).toBe(true)
+    expect(continuesFlow(CONCEPT_FLOW_SLUGS["13"], "Show me my work queue")).toBe(false)
   })
 })

@@ -155,6 +155,8 @@ export const CONCEPT_CHAT_TITLES: Record<string, string> = {
 // conversation behind them. Clicking one is a no-op (see CONCEPT_FAKE_FOLLOWUPS).
 const CONCEPT_FLOW5_FOLLOWUPS = ["Show yesterday's summary", "Break down my spending", "Check payroll affordability"];
 
+/** The last question of flow 13. The panel's notify button asks it too. */
+export const CONCEPT_FLOW13_NOTIFY = "Yes, do that";
 const CONCEPT_FLOW13_FOLLOWUPS = ["Investigate payout discrepancy", "Compare this week vs last week", "Review this month's fee changes", "Update deposit bank account"];
 
 const CONCEPT_FLOW14_FOLLOWUPS = ["Investigate payout discrepancy", "Compare this week vs last week", "Check weekend deposit timing"];
@@ -554,6 +556,22 @@ const otherMerchantPrompts = (self: string) => CONCEPT_MERCHANT_PROMPTS.filter((
 // Derived — a prompt that continues an in-progress flow must not reset the session.
 // Owned by each flow via `keepSession` (its own key) + `followups` (continuation keys).
 export const CONCEPT_NO_RESET_PROMPTS = new Set<string>([...FLOW_DEFS.filter((f) => f.keepSession).map((f) => f.key), ...FLOW_DEFS.flatMap((f) => f.followups ?? [])]);
+
+/**
+ * Whether a prompt carries on the flow a link is pinned to, rather than another flow: one
+ * of its follow-ups, or a chip its own script leads to. Flow 6 leads into the work queue.
+ */
+export function continuesFlow(flowKey: string, prompt: string): boolean {
+  const flow = FLOW_DEFS.find((f) => f.key === flowKey || f.altEntries?.some((e) => e.key === flowKey));
+  const reached = new Set([flowKey, ...(flow?.followups ?? [])]);
+  // A Set keeps growing while it is walked, so this follows every chip to its end.
+  for (const key of reached) {
+    for (const chip of CONCEPT_SCRIPTED_CONVERSATIONS[key]?.flatMap((t) => t.suggestions ?? []) ?? []) {
+      if (CONCEPT_NO_RESET_PROMPTS.has(chip)) reached.add(chip);
+    }
+  }
+  return prompt !== flowKey && reached.has(prompt);
+}
 
 // Flows that step one turn per suggestion-pill click instead of auto-playing.
 // Defaults to the Merchant Money section; a flow's `manual` prop overrides it.
@@ -990,7 +1008,7 @@ export const CONCEPT_SCRIPTED_CONVERSATIONS: Record<string, ConceptScriptedTurn[
       panel: "pending-deposits",
       view: "flagged",
     },
-    { role: "user", content: "Yes, do that" },
+    { role: "user", content: CONCEPT_FLOW13_NOTIFY },
     {
       role: "assistant",
       content: "Done. You'll get a notification when Sunday's batch funds. Friday and Saturday total $4,860, landing tomorrow.",

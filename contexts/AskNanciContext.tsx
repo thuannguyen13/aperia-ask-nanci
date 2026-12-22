@@ -24,7 +24,7 @@ import type { CurrentUser, PromptCategory } from "@/lib/ask-nanci/api"
 import { MOCK_USAGE, DEFAULT_CURRENT_USER } from "@/lib/ask-nanci/mock-data"
 import { EMBED_DEMO_SOURCES, EMBED_BUSINESS_OWNER_DEMO_SOURCES, EMBED_ISO_DEMO_SOURCES, EMBED_VW_DEMO_SOURCES, SCRIPTED_CONVERSATIONS } from "@/lib/ask-nanci/embed-demo-config"
 import type { EmbedVariant } from "@/lib/ask-nanci/embed-demo-config"
-import { CONCEPT_SCRIPTED_CONVERSATIONS, getAutoplayScript, CONCEPT_FLOW6_KEY, CONCEPT_PANEL_REPLIES, promptsInScope, CONCEPT_NO_RESET_PROMPTS, CONCEPT_MANUAL_PROMPTS, CONCEPT_LOOP_PROMPTS, CONCEPT_FLOW16_FOLLOWUPS, CONCEPT_FAKE_FOLLOWUPS, CONCEPT_CHAT_TITLES, CONCEPT_DECLINE_REPLIES, CONCEPT_OFFER_NO } from "@/lib/ask-nanci/data/flows.concept"
+import { CONCEPT_SCRIPTED_CONVERSATIONS, getAutoplayScript, CONCEPT_FLOW6_KEY, CONCEPT_PANEL_REPLIES, promptsInScope, CONCEPT_NO_RESET_PROMPTS, CONCEPT_MANUAL_PROMPTS, CONCEPT_LOOP_PROMPTS, CONCEPT_FLOW13_NOTIFY, continuesFlow, CONCEPT_FLOW16_FOLLOWUPS, CONCEPT_FAKE_FOLLOWUPS, CONCEPT_CHAT_TITLES, CONCEPT_DECLINE_REPLIES, CONCEPT_OFFER_NO } from "@/lib/ask-nanci/data/flows.concept"
 import { ACCOUNT_CHANGE_SHEET } from "@/lib/ask-nanci/data/panels/account-change"
 import { FOUNDATION_SOURCE, FOUNDATION_SOURCE_ID } from "@/lib/ask-nanci/source-store"
 import { ONBOARDING_KEY, MARKETPLACE_MUTED_KEY } from "@/lib/ask-nanci/storage-keys"
@@ -532,14 +532,15 @@ export function AskNanciProvider({ children, isEmbed = false, embedVariant = nul
 
   // Append one canned assistant message — the tail every panel-submit handler shares.
   // Pills default to this mode's prompt set, which is what a completed panel action ends
-  // with; pass `suggestions: undefined` in `extra` to opt out (the offer flows do —
-  // their follow-ups live on the sheet instead).
+  // with. A link pinned to one flow gets none, since they all lead to other flows. Pass
+  // `suggestions: undefined` in `extra` to opt out (the offer flows do — their follow-ups
+  // live on the sheet instead).
   const appendAssistant = useCallback((content: string, extra?: Partial<Message>) => {
     setMessages((prev) => [
       ...prev,
-      { id: newSessionId(), role: "assistant" as const, content, suggestions: promptsInScope(scope), ...extra },
+      { id: newSessionId(), role: "assistant" as const, content, suggestions: autoPlayFlow ? undefined : promptsInScope(scope), ...extra },
     ])
-  }, [scope])
+  }, [scope, autoPlayFlow])
 
   const playScripted = useCallback((prompt: string) => {
     const script = SCRIPTED_CONVERSATIONS[prompt]
@@ -935,9 +936,19 @@ export function AskNanciProvider({ children, isEmbed = false, embedVariant = nul
   }, [])
 
   const requestDepositNotify = useCallback(() => {
+    // Autoplay reaches this step by itself, and a step in flight must not be doubled.
+    if ((autoPlay && autoPlayFlow) || isAdvancingRef.current) return
+    // The button is the merchant's answer to the question the flow is parked on.
+    const flow = activeFlowRef.current
+    const ahead = flow ? findUserTurnAhead(flow, CONCEPT_FLOW13_NOTIFY) : -1
+    if (flow && ahead !== -1) {
+      activeFlowRef.current = { ...flow, cursor: ahead }
+      advanceConceptFlow()
+      return
+    }
     setPanelView("pending-deposits", "notified")
     appendAssistant(CONCEPT_PANEL_REPLIES.depositNotifyOn)
-  }, [appendAssistant])
+  }, [appendAssistant, advanceConceptFlow, autoPlay, autoPlayFlow])
 
   const streamAssistantReply = useCallback(
     (content: string, extra?: Partial<Message>) =>
@@ -998,11 +1009,10 @@ export function AskNanciProvider({ children, isEmbed = false, embedVariant = nul
   const leavesCurrentFlow = useCallback((prompt: string) => {
     if (!autoPlayFlow) return false
     if (activeFlowRef.current && findUserTurnAhead(activeFlowRef.current, prompt) !== -1) return false
-    // A follow-up continues the thread it is already in — it is a conversation key
-    // like any other, but CONCEPT_NO_RESET_PROMPTS is exactly the set that does not
-    // start over. Without this, every follow-up chip in flows 2, 12, 15 and friends
-    // would be filtered away and those demos would dead-end after one turn.
-    if (CONCEPT_NO_RESET_PROMPTS.has(prompt)) return false
+    // A follow-up of this flow is a conversation key like any other. Without this, the
+    // follow-up chips in flows 2, 12, 15 and friends would be filtered away and those
+    // demos would dead-end after one turn. Another flow's follow-up does leave the demo.
+    if (continuesFlow(autoPlayFlow, prompt)) return false
     return prompt !== autoPlayFlow && !!CONCEPT_SCRIPTED_CONVERSATIONS[prompt]
   }, [autoPlayFlow])
 
