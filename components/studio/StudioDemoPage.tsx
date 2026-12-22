@@ -14,6 +14,7 @@ import { findDemoTarget } from "@/lib/ask-nanci/demo-link"
 import { deleteDemo, deleteLink, fetchDemo, updateDemo } from "@/lib/studio/client"
 import { buildLinkDestination } from "@/lib/studio/short-link"
 import { DEFAULT_LINK_OPTIONS, demoPath, listPlaces, type DemoTab, type StudioDemo, type StudioLinkRecord } from "@/lib/studio/types"
+import { BrowserBar } from "./BrowserBar"
 import { ConfirmDelete } from "./ConfirmDelete"
 import { DemoDialog } from "./DemoDialog"
 import { DemoSwatch } from "./DemoSwatch"
@@ -115,10 +116,11 @@ export function StudioDemoPage({ id, tab: startTab = "theme", linkAlias }: { id:
       <div className="mx-auto max-w-[1400px] px-6 py-10">
         <Crumbs current={demo.name} />
 
-        <header className="mt-4 flex items-start gap-4">
+        <header className="mt-4 flex items-center gap-4">
+          <DemoSwatch demo={demo} className="h-12 w-20 sm:w-32" />
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-2xl font-semibold text-foreground">{demo.name}</h1>
-            <p className="truncate font-mono text-xs text-muted-foreground">/d/{demo.id}</p>
+            <p className="truncate text-xs text-muted-foreground"><span className="font-mono">/d/{demo.id}</span> · {countLinks(links.length)}</p>
           </div>
           <div className="hidden shrink-0 gap-2 lg:flex">
             <Button variant="outline" onClick={() => setEditing({ kind: "demo" })}><Pencil />Edit Demo</Button>
@@ -152,26 +154,10 @@ export function StudioDemoPage({ id, tab: startTab = "theme", linkAlias }: { id:
           </div>
 
           <TabsContent value="theme">
-            <section className="overflow-hidden rounded-xl border">
-              <div className="flex flex-wrap items-center gap-4 border-b p-4">
-                <DemoSwatch demo={demo} />
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-sm font-medium text-foreground">{demo.name} theme</h2>
-                  <p className="text-xs text-muted-foreground">Used by {countLinks(links.length)}</p>
-                </div>
-                {demo.tokens && (
-                  <dl className="flex flex-wrap gap-5">
-                    {([["primary", "Primary"], ["gradient-start", "Frame Top"], ["gradient-end", "Frame Bottom"]] as const).map(([key, label]) => demo.tokens?.[key] && (
-                      <div key={key} className="grid grid-cols-[auto_auto] items-center gap-x-2">
-                        <span className="row-span-2 size-8 rounded-md border" style={{ background: demo.tokens[key] }} />
-                        <dt className="text-xs text-muted-foreground">{label}</dt>
-                        <dd className="font-mono text-xs text-foreground">{demo.tokens[key]}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-              </div>
-              <iframe key={`${preview} ${demo.updatedAt}`} src={preview} title={`Preview of ${demo.name}`} className="block h-[640px] w-full" />
+            {/* The downloaded image's proportions, 1044 by 764. Narrow screens keep enough height to use the app. */}
+            <section className="flex h-[640px] flex-col lg:aspect-[1044/764] lg:h-auto overflow-hidden rounded-xl border">
+              <BrowserBar />
+              <iframe key={`${preview} ${demo.updatedAt}`} src={preview} title={`Preview of ${demo.name}`} className="block min-h-0 w-full flex-1" />
             </section>
           </TabsContent>
 

@@ -1,5 +1,6 @@
 import { domToCanvas } from "modern-screenshot"
 import { buildDemoQuery, findDemoTarget } from "../ask-nanci/demo-link"
+import { BAR_HEIGHT, drawBrowserBar } from "./browser-bar"
 import { paintStudioTheme } from "./paint-theme"
 import { DEFAULT_LINK_OPTIONS, type StudioDemo } from "./types"
 
@@ -9,9 +10,7 @@ import { DEFAULT_LINK_OPTIONS, type StudioDemo } from "./types"
 
 const SCALE = 2
 const APP = { width: 1044, height: 720 }
-const BAR_HEIGHT = 44
 const CORNER = 10
-const ADDRESS = "asknanci.ai"
 const READY_TIMEOUT_MS = 20_000
 
 export const DEMO_IMAGE_SIZE = { width: APP.width * SCALE, height: (APP.height + BAR_HEIGHT) * SCALE }
@@ -108,61 +107,6 @@ async function captureApp(demo: StudioDemo, draw: (app: HTMLCanvasElement) => vo
   }
 }
 
-function drawBrowserBar(ctx: CanvasRenderingContext2D) {
-  const middle = BAR_HEIGHT / 2
-  ctx.fillStyle = "#f8f8f8"
-  ctx.fillRect(0, 0, APP.width, BAR_HEIGHT)
-
-  for (const [i, color] of ["#ec6a5e", "#f4bf4f", "#61c554"].entries()) {
-    ctx.fillStyle = color
-    ctx.beginPath()
-    ctx.arc(26 + i * 20, middle, 6, 0, Math.PI * 2)
-    ctx.fill()
-  }
-
-  const field = { width: 234, height: 27 }
-  const left = (APP.width - field.width) / 2
-  ctx.strokeStyle = "#d9d9d9"
-  ctx.lineWidth = 1
-  ctx.beginPath()
-  ctx.roundRect(left, middle - field.height / 2, field.width, field.height, 6)
-  ctx.stroke()
-
-  ctx.font = "13px ui-sans-serif, system-ui, sans-serif"
-  ctx.textBaseline = "middle"
-  const lockWidth = 14
-  const textLeft = (APP.width - ctx.measureText(ADDRESS).width - lockWidth) / 2 + lockWidth
-  ctx.fillStyle = "#4a4a4a"
-  ctx.fillText(ADDRESS, textLeft, middle + 0.5)
-
-  const lock = textLeft - lockWidth
-  ctx.fillStyle = "#8e8e8e"
-  ctx.strokeStyle = "#8e8e8e"
-  ctx.lineWidth = 1.2
-  ctx.beginPath()
-  ctx.roundRect(lock, middle - 1, 8, 6.5, 1.2)
-  ctx.fill()
-  ctx.beginPath()
-  ctx.moveTo(lock + 1.8, middle - 1)
-  ctx.lineTo(lock + 1.8, middle - 3)
-  ctx.arc(lock + 4, middle - 3, 2.2, Math.PI, 0)
-  ctx.lineTo(lock + 6.2, middle - 1)
-  ctx.stroke()
-
-  const reload = { x: left + field.width - 12, y: middle + 0.5, radius: 4.8 }
-  ctx.strokeStyle = "#6b6b6b"
-  ctx.lineCap = "round"
-  ctx.lineJoin = "round"
-  ctx.beginPath()
-  ctx.arc(reload.x, reload.y, reload.radius, 0, Math.PI * 1.5)
-  ctx.stroke()
-  ctx.beginPath()
-  ctx.moveTo(reload.x - 0.5, reload.y - reload.radius - 2.4)
-  ctx.lineTo(reload.x + 2, reload.y - reload.radius)
-  ctx.lineTo(reload.x - 0.5, reload.y - reload.radius + 2.4)
-  ctx.stroke()
-}
-
 export async function createDemoImage(demo: StudioDemo): Promise<Blob> {
   const canvas = document.createElement("canvas")
   Object.assign(canvas, DEMO_IMAGE_SIZE)
@@ -172,7 +116,7 @@ export async function createDemoImage(demo: StudioDemo): Promise<Blob> {
   ctx.beginPath()
   ctx.roundRect(0, 0, APP.width, APP.height + BAR_HEIGHT, CORNER)
   ctx.clip()
-  drawBrowserBar(ctx)
+  drawBrowserBar(ctx, APP.width)
   await captureApp(demo, (app) => ctx.drawImage(app, 0, BAR_HEIGHT, APP.width, APP.height))
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("The image is empty."))), "image/png"))
 }

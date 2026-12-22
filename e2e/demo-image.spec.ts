@@ -3,11 +3,15 @@ import { chromium, test, expect, type Page } from "@playwright/test"
 
 const PURPLE = { primary: "#6d28d9", "gradient-start": "#4c1d95", "gradient-end": "#c4b5fd" }
 
-async function downloadImage(page: Page, target: string, tokens: Record<string, string> | null = null) {
-  // The demo is answered here, so the test needs no studio database.
+/** Answers the demo here, so the test needs no studio database. */
+async function answerDemo(page: Page, target: string, tokens: Record<string, string> | null = null) {
   await page.route("**/api/studio/demos/acme", (route) => route.fulfill({
     json: { demo: { id: "acme", name: "Acme", target, tokens, logo: null, createdAt: "", updatedAt: "", linkCount: 0, sites: [] }, links: [] },
   }))
+}
+
+async function downloadImage(page: Page, target: string, tokens: Record<string, string> | null = null) {
+  await answerDemo(page, target, tokens)
   await page.goto("/studio/acme")
   const [download] = await Promise.all([
     page.waitForEvent("download", { timeout: 40_000 }),
@@ -61,7 +65,7 @@ test("the heading keeps its lines when the browser is zoomed out", async ({ base
   const profile = testInfo.outputPath("profile")
   mkdirSync(`${profile}/Default`, { recursive: true })
   writeFileSync(`${profile}/Default/Preferences`, JSON.stringify({ partition: { default_zoom_level: { x: Math.log(0.75) / Math.log(1.2) } } }))
-  const context = await chromium.launchPersistentContext(profile, { channel: testInfo.project.use.channel ?? "chromium", baseURL, viewport: null, args: ["--force-device-scale-factor=2"] })
+  const context = await chromium.launchPersistentContext(profile, { channel: testInfo.project.use.channel ?? "chromium", baseURL, viewport: null, deviceScaleFactor: undefined, args: ["--force-device-scale-factor=2"] })
   try {
     const page = await context.newPage()
     const image = await downloadImage(page, "tib")
@@ -70,4 +74,15 @@ test("the heading keeps its lines when the browser is zoomed out", async ({ base
   } finally {
     await context.close()
   }
+})
+
+test("the preview has the image's proportions, and fits a phone", async ({ page }) => {
+  await answerDemo(page, "tib")
+  await page.goto("/studio/acme")
+  const preview = page.locator("section", { has: page.locator("iframe") })
+  await expect(preview).toBeVisible()
+  const { width, height } = (await preview.boundingBox())!
+  expect(width / height).toBeCloseTo(2088 / 1528, 2)
+  await page.setViewportSize({ width: 390, height: 800 })
+  await expect.poll(async () => (await preview.boundingBox())!.width).toBeLessThan(390)
 })
