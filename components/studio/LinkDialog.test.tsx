@@ -65,6 +65,19 @@ describe("LinkDialog", () => {
     await waitFor(() => expect(calls()).toMatchObject([{ body: { options: { ...options, skipOnboarding: true } } }]))
   })
 
+  // Embeds pasted before addresses carried ?autoplay still follow this setting.
+  it("has no autoplay option, and keeps the saved one", async () => {
+    const calls = stubFetch()
+    const old = { ...options, flow: "13", autoplay: true }
+    render(<LinkDialog demo={demo} link={{ ...link, options: old }} onSaved={() => {}} onClose={() => {}} />)
+    expect(screen.queryByLabelText("Autoplay Flow")).toBeNull()
+    expect(screen.getByTitle("Link preview").getAttribute("src")).not.toContain("autoplay")
+    expect(screen.getByRole("checkbox", { name: "Skip Onboarding" }).hasAttribute("disabled")).toBe(true)
+    type("Name", "Cash Flow")
+    press("Save Changes")
+    await waitFor(() => expect(calls()).toMatchObject([{ body: { options: old } }]))
+  })
+
   it("offers partner branding only where an offer shows it, and starts it unticked", () => {
     stubFetch()
     const on = (flow: string | null) => ({ name: "Offer", alias: "offer", options: { ...DEFAULT_LINK_OPTIONS, flow } })

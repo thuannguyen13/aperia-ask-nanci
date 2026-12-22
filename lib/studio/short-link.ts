@@ -19,6 +19,13 @@ export function buildLinkDestination(demo: LinkDemo, options: LinkOptions): stri
   return query ? `/?${query}` : "/"
 }
 
+/** The version a short link's own `?autoplay` asks for. Undefined when it has none, or a value that is neither on nor off. */
+export function readAutoplay(value: string | string[] | undefined): boolean | undefined {
+  if (value === "" || value === "1" || value === "true") return true
+  if (value === "0" || value === "false") return false
+  return undefined
+}
+
 /**
  * The site a link was opened from, from the Referer header. Browsers send only the
  * origin across sites. Null for our own pages (the studio preview), which would

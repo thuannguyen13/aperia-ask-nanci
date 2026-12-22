@@ -2,7 +2,11 @@ import type { DemoLinkOptions } from "../ask-nanci/demo-link"
 
 // Shapes the studio API sends and receives. Safe to import on the client.
 
-/** A link's playout. The demo supplies the brand, so `target` is not stored per link. */
+/**
+ * A link's playout. The demo supplies the brand, so `target` is not stored per link.
+ * `autoplay` decides only what the address does with no `?autoplay` on it. The studio
+ * copies addresses that have one, so it matters to embeds pasted before that.
+ */
 export type LinkOptions = Omit<DemoLinkOptions, "target">
 
 export interface StudioDemo {
@@ -39,7 +43,7 @@ export interface StudioLinkRecord {
 export const DEFAULT_LINK_OPTIONS: LinkOptions = {
   layout: "page",
   flow: null,
-  autoplay: true,
+  autoplay: false,
   skipOnboarding: true,
   partnerBranding: false,
 }
@@ -64,8 +68,9 @@ export function isValidAlias(alias: string): boolean {
 /** Demo ids that would hide one of the studio's own pages, such as /studio/login. */
 export const RESERVED_DEMO_IDS = ["login"]
 
-/** The address of a link, relative to the site. */
-export const linkPath = (demoId: string, alias: string) => `/d/${demoId}/${alias}`
+/** The address of a link, relative to the site. `autoplay` picks the version it opens; left out, the link's saved setting decides. */
+export const linkPath = (demoId: string, alias: string, autoplay?: boolean) =>
+  `/d/${demoId}/${alias}${autoplay === undefined ? "" : `?autoplay=${autoplay ? 1 : 0}`}`
 
 export const countLinks = (n: number) => `${n} ${n === 1 ? "link" : "links"}`
 

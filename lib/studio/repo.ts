@@ -57,7 +57,7 @@ export async function seedBuiltInDemos(db: Db) {
   if (Number(n) > 0) return
   for (const t of DEMO_TARGETS) {
     await db.query("INSERT INTO studio_demos (id, name, target) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING", [t.id, t.label, t.id])
-    await createLink(db, t.id, { name: "Home", options: { ...DEFAULT_LINK_OPTIONS, autoplay: false } })
+    await createLink(db, t.id, { name: "Home" })
   }
 }
 
@@ -96,7 +96,7 @@ export async function createDemo(db: Db, input: { name: string; from: string; id
   await assertDemoIdFree(db, id)
   await db.query("INSERT INTO studio_demos (id, name, target, tokens, logo) SELECT $1, $2, target, tokens, logo FROM studio_demos WHERE id = $3", [id, input.name.trim(), source.id])
   // A new demo opens on its welcome screen through one link, so it can be shared at once.
-  await createLink(db, id, { name: "Home", options: { ...DEFAULT_LINK_OPTIONS, autoplay: false } })
+  await createLink(db, id, { name: "Home" })
   return getDemo(db, id)
 }
 

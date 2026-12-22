@@ -4,7 +4,7 @@
 // row's actions stay at the right edge while a narrow screen scrolls the facts sideways.
 // DS 0.1.6 has no RecordLink or pinned column; use both here on DS 0.5.
 
-import { Activity, Copy, CopyPlus, Ellipsis, ExternalLink, Pencil, Trash2 } from "lucide-react"
+import { Activity, Copy, CopyPlus, Ellipsis, ExternalLink, MousePointerClick, Pencil, Play, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -32,9 +32,12 @@ export function LinkTable({
     return f ? `${f.num}. ${f.title}` : "Welcome screen"
   }
 
-  const copy = async (l: StudioLinkRecord) => {
-    await navigator.clipboard.writeText(`${window.location.origin}${linkPath(demo.id, l.alias)}`)
-    toast.success("Link copied.")
+  // The welcome screen has nothing to autoplay, so its link has one version.
+  const pathManual = (l: StudioLinkRecord) => linkPath(demo.id, l.alias, l.options.flow ? false : undefined)
+
+  const copy = async (path: string, message: string) => {
+    await navigator.clipboard.writeText(`${window.location.origin}${path}`)
+    toast.success(message)
   }
 
   return (
@@ -47,6 +50,7 @@ export function LinkTable({
               <TableHead className="px-4">Address</TableHead>
               <TableHead className="px-4">Layout</TableHead>
               <TableHead className="px-4">Flow</TableHead>
+              <TableHead className="px-4">Plain Address</TableHead>
               <TableHead className={PINNED}><span className="sr-only">Actions</span></TableHead>
             </TableRow>
           </TableHeader>
@@ -64,7 +68,7 @@ export function LinkTable({
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Button variant="ghost" size="icon" className="pointer-coarse:size-10" asChild>
-                          <a href={linkPath(demo.id, l.alias)} target="_blank" rel="noreferrer" aria-label={`Open ${l.name} in a new tab`}><ExternalLink /></a>
+                          <a href={pathManual(l)} target="_blank" rel="noreferrer" aria-label={`Open ${l.name} in a new tab`}><ExternalLink /></a>
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>Open Link</TooltipContent>
@@ -73,6 +77,8 @@ export function LinkTable({
                 </TableCell>
                 <TableCell className="px-4">{l.options.layout === "widget" ? "Widget" : "Full page"}</TableCell>
                 <TableCell className="max-w-80 truncate px-4" title={nameFlow(l)}>{nameFlow(l)}</TableCell>
+                {/* What an address pasted without ?autoplay does. Nothing else in the studio shows it. */}
+                <TableCell className="px-4">{!l.options.flow ? "—" : l.options.autoplay ? "Autoplay" : "Manual"}</TableCell>
                 <TableCell className={`${PINNED} group-hover/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))] group-has-aria-expanded/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))]`}>
                   <div className="flex justify-end gap-1">
                     <Tooltip>
@@ -81,12 +87,29 @@ export function LinkTable({
                       </TooltipTrigger>
                       <TooltipContent>Edit</TooltipContent>
                     </Tooltip>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" className="pointer-coarse:size-10" aria-label={`Copy link to ${l.name}`} onClick={() => copy(l)}><Copy /></Button>
-                      </TooltipTrigger>
-                      <TooltipContent>Copy Link</TooltipContent>
-                    </Tooltip>
+                    {l.options.flow ? (
+                      <DropdownMenu>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="pointer-coarse:size-10" aria-label={`Copy link to ${l.name}`}><Copy /></Button>
+                            </DropdownMenuTrigger>
+                          </TooltipTrigger>
+                          <TooltipContent>Copy Link</TooltipContent>
+                        </Tooltip>
+                        <DropdownMenuContent align="end" className="w-48">
+                          <DropdownMenuItem onSelect={() => copy(pathManual(l), "Manual link copied.")}><MousePointerClick />Copy Manual Link</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => copy(linkPath(demo.id, l.alias, true), "Autoplay link copied.")}><Play />Copy Autoplay Link</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    ) : (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" className="pointer-coarse:size-10" aria-label={`Copy link to ${l.name}`} onClick={() => copy(pathManual(l), "Link copied.")}><Copy /></Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Copy Link</TooltipContent>
+                      </Tooltip>
+                    )}
                     <DropdownMenu>
                       <Tooltip>
                         <TooltipTrigger asChild>

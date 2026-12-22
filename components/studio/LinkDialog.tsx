@@ -45,14 +45,12 @@ export function LinkDialog({
 
   const alias = typedAlias ?? toAlias(name)
   const set = (patch: Partial<LinkOptions>) => setOptions((o) => ({ ...o, ...patch }))
-  const hasFlow = !!options.flow
-  const autoplays = options.autoplay && hasFlow
   const optionsChanged = (Object.keys(options) as (keyof LinkOptions)[]).some((k) => options[k] !== initial.options[k])
   const dirty = name !== initial.name || alias !== initial.alias || optionsChanged
   const nameError = checked && !name.trim()
   const aliasError = checked && !isValidAlias(alias)
   const places = link ? listPlaces(link) : []
-  const preview = buildLinkDestination(demo, options)
+  const preview = buildLinkDestination(demo, { ...options, autoplay: false })
 
   const save = async () => {
     setChecked(true)
@@ -107,14 +105,7 @@ export function LinkDialog({
             <FieldLabel htmlFor="link-flow">Flow</FieldLabel>
             <Select
               value={options.flow ?? WELCOME}
-              onValueChange={(v) => {
-                const flow = v === WELCOME ? null : v
-                // A flow picked from the welcome screen plays by itself. One that waited for
-                // a click would look like a link that opens on the welcome screen.
-                if (options.flow === null && flow !== null) set({ flow, autoplay: true })
-                else if (flow === null && initial.options.flow === null) set({ flow, autoplay: initial.options.autoplay })
-                else set({ flow })
-              }}
+              onValueChange={(v) => set({ flow: v === WELCOME ? null : v })}
             >
               <SelectTrigger id="link-flow" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent position="popper" className="max-h-80">
@@ -125,17 +116,10 @@ export function LinkDialog({
           </Field>
           <FieldGroup className="gap-3">
             <Field orientation="horizontal">
-              <Checkbox id="link-autoplay" checked={autoplays} disabled={!hasFlow} onCheckedChange={(v) => set({ autoplay: v === true })} />
-              <FieldContent>
-                <FieldLabel htmlFor="link-autoplay">Autoplay Flow</FieldLabel>
-                {!hasFlow && <FieldDescription>To autoplay, first pick a flow.</FieldDescription>}
-              </FieldContent>
-            </Field>
-            <Field orientation="horizontal">
-              <Checkbox id="link-onboarding" checked={options.skipOnboarding || autoplays} disabled={autoplays} onCheckedChange={(v) => set({ skipOnboarding: v === true })} />
+              <Checkbox id="link-onboarding" checked={options.skipOnboarding || !!options.flow} disabled={!!options.flow} onCheckedChange={(v) => set({ skipOnboarding: v === true })} />
               <FieldContent>
                 <FieldLabel htmlFor="link-onboarding">Skip Onboarding</FieldLabel>
-                {autoplays && <FieldDescription>Autoplay always skips onboarding.</FieldDescription>}
+                {options.flow && <FieldDescription>A link to a flow always skips onboarding.</FieldDescription>}
               </FieldContent>
             </Field>
             {hasPartnerOffer(target, options.flow) && (

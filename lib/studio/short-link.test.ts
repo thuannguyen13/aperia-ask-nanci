@@ -1,17 +1,23 @@
 import { describe, expect, it } from "vitest"
-import { buildLinkDestination, readSightingOrigin } from "./short-link"
+import { buildLinkDestination, readAutoplay, readSightingOrigin } from "./short-link"
 import { DEFAULT_LINK_OPTIONS } from "./types"
 
 const demo = { id: "acme", target: "tib", tokens: null, logo: null }
 
 describe("buildLinkDestination", () => {
   it("opens the brand's mode with the link's playout", () => {
-    expect(buildLinkDestination(demo, { ...DEFAULT_LINK_OPTIONS, flow: "13" })).toBe("/?mode=tib&flow=13&autoplay&brand=generic")
+    expect(buildLinkDestination(demo, { ...DEFAULT_LINK_OPTIONS, flow: "13", autoplay: true })).toBe("/?mode=tib&flow=13&autoplay&brand=generic")
   })
 
   it("adds the studio theme only when the demo changes the built-in one", () => {
     expect(buildLinkDestination({ ...demo, logo: "data:x" }, DEFAULT_LINK_OPTIONS)).toBe("/?mode=tib&onboarded&brand=generic&studio=acme")
     expect(buildLinkDestination(demo, DEFAULT_LINK_OPTIONS)).toBe("/?mode=tib&onboarded&brand=generic")
+  })
+})
+
+describe("readAutoplay", () => {
+  it.each([["1", true], ["true", true], ["", true], ["0", false], ["false", false], [undefined, undefined], ["maybe", undefined], [["1", "0"], undefined]])("reads %j as %j", (value, expected) => {
+    expect(readAutoplay(value)).toBe(expected)
   })
 })
 

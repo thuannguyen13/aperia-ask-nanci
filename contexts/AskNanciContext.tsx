@@ -245,7 +245,7 @@ export function usePanelView(id: PanelId, fallback: string): string {
   return useAskNanci().panelViews[id] ?? fallback
 }
 
-export function AskNanciProvider({ children, isEmbed = false, embedVariant = null, isConceptVersion = false, catalog = false, scope = null, foundation, accounts, autoPlayFlow = null, autoPlay = false, initialView, initialMarketplaceOpen = false, autoConnectListing, forceOnboarding = false, skipOnboarding = false, genericBrand = false, intro = false }: { children: React.ReactNode; isEmbed?: boolean; embedVariant?: EmbedVariant | null; isConceptVersion?: boolean; catalog?: boolean; scope?: FlowScope | null; foundation?: Source; accounts?: Source[]; autoPlayFlow?: string | null; autoPlay?: boolean; initialView?: ChatView; initialMarketplaceOpen?: boolean; autoConnectListing?: string; forceOnboarding?: boolean; skipOnboarding?: boolean; genericBrand?: boolean; intro?: boolean }) {
+export function AskNanciProvider({ children, isEmbed = false, embedVariant = null, isConceptVersion = false, catalog = false, scope = null, foundation, accounts, autoPlayFlow = null, autoPlay = false, startFlow = false, initialView, initialMarketplaceOpen = false, autoConnectListing, forceOnboarding = false, skipOnboarding = false, genericBrand = false, intro = false }: { children: React.ReactNode; isEmbed?: boolean; embedVariant?: EmbedVariant | null; isConceptVersion?: boolean; catalog?: boolean; scope?: FlowScope | null; foundation?: Source; accounts?: Source[]; autoPlayFlow?: string | null; autoPlay?: boolean; startFlow?: boolean; initialView?: ChatView; initialMarketplaceOpen?: boolean; autoConnectListing?: string; forceOnboarding?: boolean; skipOnboarding?: boolean; genericBrand?: boolean; intro?: boolean }) {
   const [view, setView] = useState<ChatView>(initialView ?? (embedVariant === "concept-embed" ? "chat" : "welcome"))
   const [messages, setMessages] = useState<Message[]>([])
   const [chatState, setChatState] = useState<ChatState>("idle")
@@ -1078,15 +1078,16 @@ export function AskNanciProvider({ children, isEmbed = false, embedVariant = nul
   }, [autoPlayFlow])
   const replayFlow: (() => void) | null = autoPlayFlow ? doReplayFlow : null
 
-  // `?autoplay` plays the flow on load instead of waiting for the Ask button. Opt-in:
-  // without the param an embed sits idle exactly as before. Reuses doReplayFlow so
-  // there is one definition of "play this flow from the top".
+  // `?autoplay` plays the flow on load instead of waiting for the Ask button, and
+  // `startFlow` does the same on a surface with no Ask button. Without either, an embed
+  // sits idle. Reuses doReplayFlow so there is one definition of "play this flow from
+  // the top".
   const autoPlayedRef = useRef(false)
   useEffect(() => {
-    if (!autoPlay || !autoPlayFlow || autoPlayedRef.current) return
+    if (!(autoPlay || startFlow) || !autoPlayFlow || autoPlayedRef.current) return
     autoPlayedRef.current = true
     doReplayFlow()
-  }, [autoPlay, autoPlayFlow, doReplayFlow])
+  }, [autoPlay, startFlow, autoPlayFlow, doReplayFlow])
 
   const resumeSession = useCallback(async (id: string) => {
     const all = await fetchSessions()

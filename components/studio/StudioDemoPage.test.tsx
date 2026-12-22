@@ -16,10 +16,10 @@ const link = {
   createdAt: "2026-12-10T00:00:00Z", updatedAt: "2026-12-10T00:00:00Z",
 }
 
-const stubFetch = (deleteStatus = 204) => {
+const stubFetch = (deleteStatus = 204, links = [link] as object[]) => {
   const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
     if (init?.method === "DELETE") return deleteStatus === 204 ? new Response(null, { status: 204 }) : new Response("{}", { status: deleteStatus })
-    return new Response(JSON.stringify(init?.method === "PATCH" ? { ...demo, ...JSON.parse(String(init.body)) } : { demo, links: [link] }))
+    return new Response(JSON.stringify(init?.method === "PATCH" ? { ...demo, ...JSON.parse(String(init.body)) } : { demo, links }))
   })
   vi.stubGlobal("fetch", fetchMock)
   return (method: string) => fetchMock.mock.calls.filter(([, init]) => init?.method === method).map(([, init]) => init?.body && JSON.parse(String(init.body)))
@@ -37,9 +37,9 @@ describe("StudioDemoPage", () => {
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Links" }))
     expect(screen.getByRole("button", { name: "Home" })).toBeTruthy()
-    expect(screen.getAllByRole("columnheader").slice(0, 4).map((h) => h.textContent)).toEqual(["Name", "Address", "Layout", "Flow"])
-    const cells = screen.getAllByRole("cell").slice(0, 4).map((c) => c.textContent)
-    expect(cells).toEqual(["Home", "/d/acme/home", "Full page", "Welcome screen"])
+    expect(screen.getAllByRole("columnheader").slice(0, 5).map((h) => h.textContent)).toEqual(["Name", "Address", "Layout", "Flow", "Plain Address"])
+    const cells = screen.getAllByRole("cell").slice(0, 5).map((c) => c.textContent)
+    expect(cells).toEqual(["Home", "/d/acme/home", "Full page", "Welcome screen", "—"])
     expect(screen.getByRole("button", { name: "Add Link" })).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Edit Theme" })).toBeNull()
   })
@@ -54,6 +54,20 @@ describe("StudioDemoPage", () => {
     expect(open.closest("td")?.textContent).toBe("/d/acme/home")
     fireEvent.click(screen.getByRole("button", { name: "Copy link to Home" }))
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/d/acme/home`)
+  })
+
+  it("copies a manual and an autoplay address for a link with a flow, and shows what its plain address does", async () => {
+    stubFetch(204, [{ ...link, options: { ...link.options, flow: "13", autoplay: true } }])
+    const writeText = vi.fn(async (_text: string) => {})
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText } }))
+    render(<StudioDemoPage id="acme" tab="links" />)
+    expect((await screen.findByRole("link", { name: "Open Home in a new tab" })).getAttribute("href")).toBe("/d/acme/home?autoplay=0")
+    expect(screen.getByRole("cell", { name: "Autoplay" })).toBeTruthy()
+    for (const item of ["Copy Manual Link", "Copy Autoplay Link"]) {
+      fireEvent.pointerDown(screen.getByRole("button", { name: "Copy link to Home" }), { button: 0 })
+      fireEvent.click(await screen.findByRole("menuitem", { name: item }))
+    }
+    expect(writeText.mock.calls.map(([text]) => text)).toEqual([0, 1].map((n) => `${window.location.origin}/d/acme/home?autoplay=${n}`))
   })
 
   it("opens a link in a dialog over the Links tab", async () => {

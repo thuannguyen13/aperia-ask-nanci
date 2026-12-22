@@ -159,8 +159,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // like autoplay and brand, so no existing URL changes. `?mode=onboarding` still wins:
   // forcing onboarding is the entire point of that mode.
   const rawOnboarded = searchParams.get("onboarded")
-  // An autoplay link is a demo of one flow, so onboarding never opens over it either.
-  const skipOnboarding = onboarded || autoPlay || (rawOnboarded !== null && rawOnboarded !== "0" && rawOnboarded !== "false")
+  // Only the compact widget has an Ask button. Everywhere else a `?flow=` without
+  // `?autoplay` asks the first question on load, then waits for each click.
+  const startFlow = !!autoPlayFlow && !isEmbed && !forceOnboarding
+  // A link to a flow is a demo of that flow, so onboarding never opens over it either.
+  const skipOnboarding = onboarded || autoPlay || startFlow || (rawOnboarded !== null && rawOnboarded !== "0" && rawOnboarded !== "false")
   // Per-flow embed layout: some flows (e.g. 22, Service Marketplace) render the full
   // app shell (sidebar + standard welcome) instead of the compact concept-embed widget.
   const embedLayout = (rawFlow && CONCEPT_EMBED_FLOW_LAYOUTS[rawFlow]) || null
@@ -194,7 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         foundation={THEME_FOUNDATION[theme]}
         accounts={THEME_ACCOUNTS[theme]}
         autoPlayFlow={autoPlayFlow}
-        autoPlay={autoPlay} genericBrand={genericBrand} intro={!!introSrc}
+        autoPlay={autoPlay} startFlow={fullApp} genericBrand={genericBrand} intro={!!introSrc}
         initialView={fullApp ? "welcome" : undefined}
         initialMarketplaceOpen={autoPlay && !!embedLayout?.openMarketplace}
         autoConnectListing={autoPlay ? embedLayout?.autoConnect : undefined}
@@ -243,7 +246,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <ChatStreamProvider>
     {/* autoPlayFlow reaches the non-embed modes too, so ?autoplay composes with
         concept / tib / woodforest, not just the embed */}
-    <AskNanciProvider isConceptVersion={isConceptVersion} catalog={catalog} scope={scope} foundation={THEME_FOUNDATION[theme]} accounts={THEME_ACCOUNTS[theme]} autoPlayFlow={autoPlayFlow} autoPlay={autoPlay} genericBrand={genericBrand} forceOnboarding={forceOnboarding} skipOnboarding={skipOnboarding || !!scope} initialMarketplaceOpen={autoPlay && !!embedLayout?.openMarketplace} autoConnectListing={autoPlay ? embedLayout?.autoConnect : undefined}>
+    <AskNanciProvider isConceptVersion={isConceptVersion} catalog={catalog} scope={scope} foundation={THEME_FOUNDATION[theme]} accounts={THEME_ACCOUNTS[theme]} autoPlayFlow={autoPlayFlow} autoPlay={autoPlay} startFlow={startFlow} genericBrand={genericBrand} forceOnboarding={forceOnboarding} skipOnboarding={skipOnboarding || !!scope} initialMarketplaceOpen={autoPlay && !!embedLayout?.openMarketplace} autoConnectListing={autoPlay ? embedLayout?.autoConnect : undefined}>
       <AppFrame
         theme={theme}
         topBar={

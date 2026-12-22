@@ -74,7 +74,7 @@ export function StudioDemoPage({ id, tab: startTab = "theme", linkAlias }: { id:
   }
 
   const target = findDemoTarget(demo.target)
-  const preview = buildLinkDestination(demo, { ...DEFAULT_LINK_OPTIONS, autoplay: false })
+  const preview = buildLinkDestination(demo, DEFAULT_LINK_OPTIONS)
   const places = [...new Set(links.flatMap(listPlaces))]
   const close = () => setEditing(null)
 
@@ -107,7 +107,7 @@ export function StudioDemoPage({ id, tab: startTab = "theme", linkAlias }: { id:
     const base = link.alias.slice(0, 40).replace(/-+$/, "")
     let alias = `${base}-copy`
     for (let i = 2; taken.has(alias); i++) alias = `${base}-copy-${i}`
-    setEditing({ kind: "link", start: { name: `${link.name} copy`, alias, options: link.options } })
+    setEditing({ kind: "link", start: { name: `${link.name} copy`, alias, options: { ...link.options, autoplay: false } } })
   }
 
   return (
