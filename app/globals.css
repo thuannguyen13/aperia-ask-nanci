@@ -2,7 +2,8 @@
 @import "aperia-ds5/base.css";
 
 :root {
-  --primary: #218800;
+  /* The aperia-ds5 0.5 primary. The installed 0.1.6 still ships near-black, so drop this on upgrade. */
+  --primary: #0058cc;
   --ring: var(--primary);
 
   --chart-1: #3f65c2;
@@ -25,6 +26,8 @@
    so the page backdrop can never paint itself across a portaled surface. */
 
 [data-theme="clover"] {
+  --primary: #218800;
+  --ring: #218800;
   --app-gradient: linear-gradient(180deg, #218800 0%, #bfcdc5 200px);
 }
 
