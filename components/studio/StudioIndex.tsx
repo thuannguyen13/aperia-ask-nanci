@@ -3,15 +3,15 @@
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Plus, Search } from "lucide-react"
+import { toast } from "sonner"
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldDescription, FieldLabel, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "aperia-ds5"
-import { createDemo, fetchDemos } from "@/lib/studio/client"
-import { listSites, type StudioDemo } from "@/lib/studio/types"
-import { DemoSwatch } from "./DemoSwatch"
-import { StudioRow } from "./StudioRow"
+import { createDemo, fetchDemo, fetchDemos, updateDemo } from "@/lib/studio/client"
+import { listPlaces, listSites, type StudioDemo } from "@/lib/studio/types"
+import { DeleteDemoDialog } from "./DeleteDemoDialog"
+import { DemoDialog } from "./DemoDialog"
+import { DemoTable } from "./DemoTable"
 
-// The studio's first page: one row per demo. Select a row to open its page.
-
-const formatDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+// The studio's first page: one row per demo. Select a row to open its page, or edit and delete the demo from the row.
 
 /** The white-label demo, which a new demo copies until someone picks another. */
 const BLANK_DEMO = "placeholder"
@@ -74,6 +74,8 @@ export function StudioIndex() {
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState("")
   const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState<{ demo: StudioDemo; places: string[] } | null>(null)
+  const [deleting, setDeleting] = useState<StudioDemo | null>(null)
 
   useEffect(() => {
     fetchDemos().then(setDemos, (e: Error) => setError(e.message))
@@ -84,6 +86,22 @@ export function StudioIndex() {
     if (!demos || !q) return demos
     return demos.filter((d) => d.name.toLowerCase().includes(q) || d.id.includes(q) || listSites(d.sites).some((s) => s.toLowerCase().includes(q)))
   }, [demos, query])
+
+  const edit = (demo: StudioDemo) => {
+    setEditing({ demo, places: listSites(demo.sites) })
+    // The list has no "placed on" notes, which the dialog names when the URL changes.
+    fetchDemo(demo.id).then(
+      ({ links }) => setEditing((now) => (now?.demo.id === demo.id ? { ...now, places: [...new Set(links.flatMap(listPlaces))] } : now)),
+      () => {},
+    )
+  }
+
+  const saveDetails = async (id: string, patch: { name: string; id: string }) => {
+    const saved = await updateDemo(id, patch)
+    // First, as the server lists the last edited demo first.
+    setDemos((all) => [saved, ...(all ?? []).filter((d) => d.id !== id)])
+    toast.success("Demo updated.")
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -106,24 +124,18 @@ export function StudioIndex() {
         {shown && shown.length === 0 && <p className="mt-6 text-sm text-muted-foreground">No demo matches that search.</p>}
 
         {shown && shown.length > 0 && (
-          <div className="mt-4 divide-y rounded-xl border">
-            {shown.map((d) => (
-              <StudioRow
-                key={d.id}
-                href={`/studio/${d.id}`}
-                media={<DemoSwatch demo={d} />}
-                title={d.name}
-                description={`/d/${d.id}`}
-                meta={[
-                  `${d.linkCount} ${d.linkCount === 1 ? "link" : "links"}`,
-                  listSites(d.sites).join(", ") || "Not seen on a site yet",
-                  formatDate(d.updatedAt),
-                ]}
-              />
-            ))}
-          </div>
+          <div className="mt-4"><DemoTable demos={shown} onEdit={edit} onDelete={setDeleting} /></div>
         )}
       </div>
+      {editing && <DemoDialog demo={editing.demo} places={editing.places} onSave={(patch) => saveDetails(editing.demo.id, patch)} onClose={() => setEditing(null)} />}
+      {deleting && (
+        <DeleteDemoDialog
+          demo={deleting}
+          linkCount={deleting.linkCount}
+          onDeleted={() => setDemos((all) => (all ?? []).filter((d) => d.id !== deleting.id))}
+          onClose={() => setDeleting(null)}
+        />
+      )}
       <NewDemoDialog demos={demos ?? []} open={creating} onOpenChange={setCreating} />
     </div>
   )

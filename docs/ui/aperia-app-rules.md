@@ -14,7 +14,7 @@ ESLint enforces the rules on the Demo Studio files listed in `eslint.aperia-app.
 
 | Need | On DS 0.5 | On DS 0.1.6 |
 |---|---|---|
-| A list of records, one acted on at a time | `Item` | `StudioRow`, a local component that follows the Item page |
+| A list of records with facts to compare | `Table` | the same. The row's actions are icon buttons at its end |
 | Editing a record | `Sheet` with `SheetForm` | `Sheet`, with a discard prompt when there are unsaved changes |
 | A setting that flips | `Field` horizontal with a `Switch` | the same. The switch saves as it flips, with no Save |
 | A file on a form | `FilePicker` | `LogoPicker`, a local component |

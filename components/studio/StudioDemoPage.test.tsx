@@ -76,7 +76,7 @@ describe("StudioDemoPage", () => {
     const replaceState = vi.spyOn(window.history, "replaceState")
     render(<StudioDemoPage id="acme" linkAlias="home" />)
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }))
-    fireEvent.click(screen.getByRole("button", { name: "Edit Demo" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.change(screen.getByLabelText("URL"), { target: { value: "zenith" } })
     replaceState.mockClear()
     fireEvent.click(screen.getByRole("button", { name: "Save Changes" }))
@@ -89,7 +89,7 @@ describe("StudioDemoPage", () => {
   it("warns about shared links before the URL is saved, then moves to the new address", async () => {
     const sent = stubFetch()
     render(<StudioDemoPage id="acme" />)
-    fireEvent.click(await screen.findByRole("button", { name: "Edit Demo" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }))
     expect(screen.queryByText(/redirect for 30 days/)).toBeNull()
     fireEvent.change(screen.getByLabelText("URL"), { target: { value: "zenith" } })
     expect(screen.getByText(/redirect for 30 days, then stop working\. Update them on acme\.com, partner\.com before/)).toBeTruthy()
@@ -103,7 +103,7 @@ describe("StudioDemoPage", () => {
   it("gives focus back to the button that opened a dialog", async () => {
     stubFetch()
     render(<StudioDemoPage id="acme" />)
-    const opener = await screen.findByRole("button", { name: "Edit Demo" })
+    const opener = await screen.findByRole("button", { name: "Edit" })
     opener.focus()
     fireEvent.click(opener)
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }))
@@ -113,7 +113,7 @@ describe("StudioDemoPage", () => {
   it("deletes the demo only after the confirmation, and keeps it open when that fails", async () => {
     const sent = stubFetch(500)
     render(<StudioDemoPage id="acme" />)
-    fireEvent.click(await screen.findByRole("button", { name: "Delete Demo" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }))
     expect(await screen.findByText(/permanently deletes Acme and its 1 link\./)).toBeTruthy()
     expect(sent("DELETE")).toEqual([])
     fireEvent.click(screen.getByRole("button", { name: "Delete" }))

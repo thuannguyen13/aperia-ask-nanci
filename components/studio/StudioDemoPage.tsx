@@ -11,11 +11,12 @@ import {
   Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, Tabs, TabsContent, TabsList, TabsTrigger,
 } from "aperia-ds5"
 import { findDemoTarget } from "@/lib/ask-nanci/demo-link"
-import { deleteDemo, deleteLink, fetchDemo, updateDemo } from "@/lib/studio/client"
+import { deleteLink, fetchDemo, updateDemo } from "@/lib/studio/client"
 import { buildLinkDestination } from "@/lib/studio/short-link"
-import { DEFAULT_LINK_OPTIONS, demoPath, listPlaces, type DemoTab, type StudioDemo, type StudioLinkRecord } from "@/lib/studio/types"
+import { DEFAULT_LINK_OPTIONS, countLinks, demoPath, listPlaces, type DemoTab, type StudioDemo, type StudioLinkRecord } from "@/lib/studio/types"
 import { BrowserBar } from "./BrowserBar"
 import { ConfirmDelete } from "./ConfirmDelete"
+import { DeleteDemoDialog } from "./DeleteDemoDialog"
 import { DemoDialog } from "./DemoDialog"
 import { DemoSwatch } from "./DemoSwatch"
 import { DownloadImageButton } from "./DownloadImageButton"
@@ -30,8 +31,6 @@ import { ThemeGenerator } from "./ThemeGenerator"
 type Editing =
   | { kind: "demo" } | { kind: "theme" } | { kind: "link"; link?: StudioLinkRecord; start?: LinkDraft }
   | { kind: "activity"; link: StudioLinkRecord } | { kind: "delete-demo" } | { kind: "delete-link"; link: StudioLinkRecord }
-
-const countLinks = (n: number) => `${n} ${n === 1 ? "link" : "links"}`
 
 export function StudioDemoPage({ id, tab: startTab = "theme", linkAlias }: { id: string; tab?: DemoTab; /** Opens this link's dialog once the demo has loaded. */ linkAlias?: string }) {
   const router = useRouter()
@@ -123,17 +122,17 @@ export function StudioDemoPage({ id, tab: startTab = "theme", linkAlias }: { id:
             <p className="truncate text-xs text-muted-foreground"><span className="font-mono">/d/{demo.id}</span> · {countLinks(links.length)}</p>
           </div>
           <div className="hidden shrink-0 gap-2 lg:flex">
-            <Button variant="outline" onClick={() => setEditing({ kind: "demo" })}><Pencil />Edit Demo</Button>
-            <Button variant="outline" onClick={() => setEditing({ kind: "delete-demo" })}><Trash2 />Delete Demo</Button>
+            <Button variant="outline" onClick={() => setEditing({ kind: "demo" })}><Pencil />Edit</Button>
+            <Button variant="outline" onClick={() => setEditing({ kind: "delete-demo" })}><Trash2 />Delete</Button>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon" className="shrink-0 pointer-coarse:size-10 lg:hidden" aria-label="More actions"><Ellipsis /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-40">
-              <DropdownMenuItem onSelect={() => setEditing({ kind: "demo" })}><Pencil />Edit Demo</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setEditing({ kind: "demo" })}><Pencil />Edit</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={() => setEditing({ kind: "delete-demo" })}><Trash2 />Delete Demo</DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onSelect={() => setEditing({ kind: "delete-demo" })}><Trash2 />Delete</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
@@ -190,16 +189,7 @@ export function StudioDemoPage({ id, tab: startTab = "theme", linkAlias }: { id:
       {editing?.kind === "link" && <LinkDialog demo={demo} link={editing.link} start={editing.start} onSaved={keepLink} onClose={close} />}
       {editing?.kind === "activity" && <LinkActivitySheet link={editing.link} onClose={close} />}
       {editing?.kind === "delete-demo" && (
-        <ConfirmDelete
-          item="Demo"
-          description={`This permanently deletes ${demo.name}${links.length ? ` and its ${countLinks(links.length)}. ${links.length === 1 ? "The link stops" : "The links stop"} working at once` : ""}.`}
-          onDelete={async () => {
-            await deleteDemo(demo.id)
-            toast.success("Demo deleted.")
-            router.push("/studio")
-          }}
-          onClose={close}
-        />
+        <DeleteDemoDialog demo={demo} linkCount={links.length} onDeleted={() => router.push("/studio")} onClose={close} />
       )}
       {editing?.kind === "delete-link" && (
         <ConfirmDelete

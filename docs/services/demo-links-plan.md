@@ -118,13 +118,13 @@ The prototype at `/studio` (branch `demo-studio`; `/generator` redirects there) 
 
 ### Page 1: the index
 
-One row per demo: logo, name, number of links, sites seen on, last edited. Search filters by name or by site. **New demo** copies the theme of any demo in the list, the white-label one unless another is picked. The copy also plays the same flows. After that the two demos are separate. Select a row to open its page.
+One row per demo: logo, name, number of links, sites seen on, last edited. Search filters by name or by site. **New demo** copies the theme of any demo in the list, the white-label one unless another is picked. The copy also plays the same flows. After that the two demos are separate. Select a row to open its page. Each row has **Edit** and **Delete** buttons, which open the same dialogs as the demo page.
 
 ### Page 2: the demo page
 
 The page shows a demo and never holds a form. Every edit opens in a dialog over the page, with its own Save Changes and a prompt before unsaved edits are lost.
 
-- **Header:** a breadcrumb to the index, the logo on the frame colours, the name, the URL and the number of links. **Edit Demo** changes the name and URL. **Delete Demo** asks first.
+- **Header:** a breadcrumb to the index, the logo on the frame colours, the name, the URL and the number of links. **Edit** changes the name and URL. **Delete** asks first.
 - **Theme tab:** the live app in the demo's theme, inside the browser window that the downloaded image shows and in the same proportions. **Edit Theme** opens the token editor. **Download Image** saves a PNG of the welcome screen in the demo's theme, inside a drawn browser window, at twice its size (2088 by 1528 pixels). It captures the app at `?still`, which shows the standard welcome screen and questions with no sidebar, for every demo. **Reset** goes back to the built-in theme, and saves with Save Changes like any other edit.
 - **Links tab:** a table with one row per link: name, address, layout and flow. **Add Link** and the row's name open the same form: name, alias, the step 3 options, and a live preview. The warning before an address changes also names the sites the link was opened from. The address has a button that opens the link in a new tab. Each row has edit and copy buttons, and copy takes the full URL. Its menu holds activity, duplicate and delete. **View Activity** opens a sheet with the sites that opened the link, and the first and last date for each. The form shows **Partner Branding in Offers** only when the flow, or a flow the welcome screen leads to, opens a financing offer. A new link starts with it off.
 - **Addresses:** `/studio/<demo>?tab=links` opens the Links tab, and `&link=<alias>` opens that link's form.

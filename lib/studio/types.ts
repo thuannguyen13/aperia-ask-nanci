@@ -67,6 +67,8 @@ export const RESERVED_DEMO_IDS = ["login"]
 /** The address of a link, relative to the site. */
 export const linkPath = (demoId: string, alias: string) => `/d/${demoId}/${alias}`
 
+export const countLinks = (n: number) => `${n} ${n === 1 ? "link" : "links"}`
+
 export type DemoTab = "theme" | "links"
 
 /** A demo's page in the studio, open on one of its tabs. */
