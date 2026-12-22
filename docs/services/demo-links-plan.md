@@ -113,8 +113,8 @@ The prototype at `/studio` (branch `demo-studio`; `/generator` redirects there) 
 - **The alias is the address.** A link's URL is `ask-nanci.vercel.app/d/<demo>/<alias>`, such as `/d/tib/cash-flow`.
 - **Aliases are unique within a demo**, so two demos can both have `cash-flow`.
 - **The alias is filled in from the name, then kept.** Renaming a link does not change its alias, so fixing a typo in the name breaks nothing.
-- **Changing an alias is a separate action.** It warns that the old URL stops working wherever it is placed, and lists the **placed on** and **seen on** sites. The old alias redirects to the new one for 30 days.
-- **A demo's URL works the same way.** `<demo>` changes only when someone edits the URL field on the demo page and confirms. Links under the old URL redirect for 30 days. No other demo can take the old URL during that time.
+- **Changing an alias warns first.** The link's form says that the old address stops working after 30 days, and lists the **placed on** and **seen on** sites. Until then the old alias redirects to the new one.
+- **A demo's URL works the same way.** `<demo>` changes only when someone edits the URL in Edit Demo, which says what happens to shared links before it saves. Links under the old URL redirect for 30 days. No other demo can take the old URL during that time.
 
 ### Page 1: the index
 
@@ -122,12 +122,13 @@ One row per demo: logo, name, number of links, sites seen on, last edited. Searc
 
 ### Page 2: the demo page
 
-- **Header:** logo, name, a back link to the index.
-- **Name and URL:** two fields that save together with **Save**.
-- **Theme:** the live app in the demo's theme. **Edit theme** opens the token editor in its place. The editor also holds the button that goes back to the built-in theme.
-- **Defaults:** layout, onboarding and partner branding for new links.
-- **Links:** a table with one row per link: alias, flow, layout, placed on, seen on, last edited. **New link** adds a row.
-- **Selecting a link row** expands it into the link's settings: name, alias, the step 3 options, placed on, and a live preview. Row actions are copy, open, duplicate, change alias, freeze and delete.
+The page shows a demo and never holds a form. Every edit opens in a dialog over the page, with its own Save Changes and a prompt before unsaved edits are lost.
+
+- **Header:** a breadcrumb to the index, the name, the URL and the built-in theme it is based on. **Edit Demo** changes the name and URL. **Delete Demo** asks first.
+- **Theme tab:** the live app in the demo's theme, its main colours, and the number of links that use it. **Edit Theme** opens the token editor. The editor also holds the button that goes back to the built-in theme, which saves with Save Changes like any other edit.
+- **Links tab:** a table with one row per link: name, address, layout, flow and where it is shown. **Add Link** and the row's name open the same form: name, alias, the step 3 options, where it is shown, and a live preview. Each row has edit and open buttons. Its menu holds copy, duplicate and delete.
+- **Addresses:** `/studio/<demo>?tab=links` opens the Links tab, and `&link=<alias>` opens that link's form.
+- **Not built yet:** defaults for new links, freezing a link.
 
 Check: a test that a duplicate alias within a demo is rejected. A test that renaming a link keeps its alias. A test that a changed alias redirects from the old one. An end-to-end test that creates a demo, adds a link, opens `/d/<demo>/<alias>` and sees the chosen theme and flow.
 

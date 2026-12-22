@@ -1,11 +1,11 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Check, Code, Copy, MessageSquare, Pipette, RotateCcw, Save, SquarePen, Undo2 } from "lucide-react"
+import { Check, Code, Copy, MessageSquare, Pipette, RotateCcw, SquarePen, Undo2 } from "lucide-react"
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, AlertDescription, AlertTitle, Avatar, AvatarFallback, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator, Button, Calendar, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Command, CommandGroup, CommandInput, CommandItem, CommandList, Field, FieldDescription, FieldLabel, Input, Label, Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious, Progress, RadioGroup, RadioGroupItem, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Slider, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs, TabsList, TabsTrigger, Textarea, Toggle, ToggleGroup, ToggleGroupItem,
 } from "aperia-ds5"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "aperia-ds5"
+import { EditDialog } from "./EditDialog"
 import { LogoPicker } from "./LogoPicker"
 import { createColorResolver } from "@/lib/ask-nanci/resolve-color"
 import { THEME_IDS, getThemeLogos, type ThemeId } from "@/lib/ask-nanci/data/theme-logos"
@@ -189,7 +189,7 @@ function TokenPanel({
   tokens, edit,
 }: { tokens: Tokens; edit: (key: string) => (hex: string) => void }) {
   return (
-    <div className="flex flex-col gap-5 p-6 lg:sticky lg:top-32 lg:h-[calc(100vh-8rem)] lg:self-start lg:overflow-y-auto">
+    <div className="flex flex-col gap-5 p-4 lg:min-h-0 lg:overflow-y-auto">
       {TOKEN_GROUPS.map((group) => (
         <section key={group.title}>
           <h2 className="text-sm font-semibold text-foreground">{group.title}</h2>
@@ -644,21 +644,21 @@ function Wall({ vars, logo, name }: { vars: React.CSSProperties; logo: string | 
 // ── The generator ──────────────────────────────────────────────────────────────
 
 /**
- * The theme editor. Opens on a demo's own colours when it has them, otherwise on its
- * built-in theme. `onSave` receives every token, and the logo only when one was uploaded.
+ * The theme editor, a dialog over the demo's Theme tab. Opens on a demo's own colours
+ * when it has them, otherwise on its built-in theme. Nothing is saved before Save
+ * Changes, going back to the built-in theme included.
  */
 export function ThemeGenerator({
-  name, preset: builtIn, tokens: savedTokens, logo: savedLogo, onSave, backToBuiltIn, onUnsavedChange,
+  name, preset: builtIn, builtInLabel, tokens: savedTokens, logo: savedLogo, onSave, onClose,
 }: {
   name: string
   preset: ThemeId
+  builtInLabel: string
   tokens: Tokens | null
   logo: string | null
-  onSave: (theme: { tokens: Tokens; logo: string | null }) => Promise<void>
-  /** Drops the demo's own theme. Left out when the demo already uses the built-in one. */
-  backToBuiltIn?: { label: string; onClick: () => void }
-  /** Told whether there are edits that closing the editor would lose. Pass a stable function. */
-  onUnsavedChange?: (unsaved: boolean) => void
+  /** Receives every token, or null for both when the demo goes back to its built-in theme. */
+  onSave: (theme: { tokens: Tokens | null; logo: string | null }) => Promise<void>
+  onClose: () => void
 }) {
   const [preset, setPreset] = useState<ThemeId | typeof SHADCN_PRESET>(builtIn)
   const [themeName, setThemeName] = useState(name)
@@ -666,7 +666,9 @@ export function ThemeGenerator({
   const [logo, setLogo] = useState<string | null>(savedLogo)
   const shownLogo = logo ?? (preset === SHADCN_PRESET ? null : getThemeLogos(preset).frame.src)
   const [logoNote, setLogoNote] = useState<string | null>(null)
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | string>("idle")
+  // Set by "Back to <built-in>" and cleared by the next edit.
+  const [usesBuiltIn, setUsesBuiltIn] = useState(false)
+  const [showsCss, setShowsCss] = useState(false)
   // Which preset and Reset press the current tokens were seeded for. Saved colours
   // count as already seeded for the demo's own preset. Keyed rather than a one-shot
   // flag, because development runs effects twice and a flag only covers the first run.
@@ -715,13 +717,24 @@ export function ThemeGenerator({
   const colorsUnsaved = savedTokens
     ? !!tokens && ALL_TOKENS.some((k) => tokens[k] !== savedTokens[k])
     : preset !== builtIn || (!!tokens && !!seeded && ALL_TOKENS.some((k) => tokens[k] !== seeded[k]))
-  const unsaved = colorsUnsaved || logo !== savedLogo
-  useEffect(() => {
-    onUnsavedChange?.(unsaved)
-    return () => onUnsavedChange?.(false)
-  }, [unsaved, onUnsavedChange])
+  const hasOwnTheme = !!(savedTokens || savedLogo)
+  const unsaved = colorsUnsaved || logo !== savedLogo || (usesBuiltIn && hasOwnTheme)
 
-  if (!tokens || !seeded) return <div className="min-h-screen bg-background" />
+  // The Command sample scrolls itself into view as it mounts, which would open the
+  // editor halfway down.
+  const toolbar = useRef<HTMLDivElement>(null)
+  const wall = useRef<HTMLDivElement>(null)
+  const ready = !!tokens && !!seeded
+  useEffect(() => {
+    if (!ready) return
+    const frame = requestAnimationFrame(() => {
+      if (wall.current) wall.current.scrollTop = 0
+      toolbar.current?.scrollIntoView({ block: "end" })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [ready, showsCss])
+
+  if (!tokens || !seeded) return null
 
   const previewVars = Object.fromEntries([
     ...ALL_TOKENS.filter((k) => !k.startsWith("gradient-")).map((k) => [`--${k}`, tokens[k]]),
@@ -736,10 +749,30 @@ export function ThemeGenerator({
     setTimeout(() => setCopied(false), 1500)
   }
 
-  const dirty = ALL_TOKENS.some((k) => tokens[k] !== seeded[k])
-
-  const edit = (key: string) => (hexValue: string) =>
+  const edit = (key: string) => (hexValue: string) => {
+    setUsesBuiltIn(false)
     setTokens((prev) => (prev ? { ...prev, [key]: hexValue } : prev))
+  }
+
+  const goBackToBuiltIn = () => {
+    setPreset(builtIn)
+    setSeedNonce((n) => n + 1)
+    setLogo(null)
+    setLogoNote(null)
+    setUsesBuiltIn(true)
+  }
+
+  // Returns to what the demo has saved, not to the built-in theme.
+  const reset = () => {
+    setPreset(builtIn)
+    setLogo(savedLogo)
+    setLogoNote(null)
+    setUsesBuiltIn(false)
+    if (savedTokens) {
+      seededFor.current = `${builtIn}:${seedNonce}`
+      setTokens(savedTokens)
+    } else setSeedNonce((n) => n + 1)
+  }
 
   const useLogoColors = async () => {
     if (!shownLogo) return
@@ -749,118 +782,78 @@ export function ThemeGenerator({
       return
     }
     setLogoNote(null)
+    setUsesBuiltIn(false)
     setTokens((prev) => (prev ? { ...prev, ...deriveBrandTokens(color) } : prev))
   }
 
   const save = async () => {
-    setSaveState("saving")
-    try {
-      await onSave({ tokens, logo })
-      setSaveState("saved")
-      setTimeout(() => setSaveState("idle"), 1500)
-    } catch (e) {
-      setSaveState(e instanceof Error ? e.message : "Saving failed. Try again.")
-    }
+    if (unsaved) await onSave(usesBuiltIn ? { tokens: null, logo: null } : { tokens, logo })
   }
 
   return (
-    <div>
-        <div className="sticky top-0 z-20 border-b bg-background/85 px-6 py-4 backdrop-blur">
-          <div className="flex flex-wrap items-end gap-x-8 gap-y-5 pb-5">
-            <Field className="w-auto">
-              <FieldLabel>Preset</FieldLabel>
-              <Select value={preset} onValueChange={(v) => setPreset(v as ThemeId | typeof SHADCN_PRESET)}>
-                <SelectTrigger className="w-44 bg-background focus-visible:border-foreground focus-visible:ring-foreground/20"><SelectValue /></SelectTrigger>
-                <SelectContent position="popper" align="start">
-                  <SelectItem value={SHADCN_PRESET} className="py-1.5 pl-2">shadcn</SelectItem>
-                  {THEME_IDS.map((id) => <SelectItem key={id} value={id}>{id}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field className="w-auto">
-              <FieldLabel>Theme name</FieldLabel>
-              <Input
-                value={themeName}
-                onChange={(e) => setThemeName(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
-                className="h-8 w-72 font-mono text-xs focus-visible:border-foreground focus-visible:ring-foreground/20"
-              />
-            </Field>
-            <Field className="w-auto">
-              <FieldLabel>Logo</FieldLabel>
-              <div className="flex items-start gap-2">
-                <LogoPicker onPick={(dataUrl) => { setLogo(dataUrl); setLogoNote(null) }} />
-                <Button variant="outline" disabled={!shownLogo} onClick={useLogoColors} className="focus-visible:border-foreground focus-visible:ring-foreground/20">
-                  <Pipette className="size-3.5" />
-                  Colours from logo
-                </Button>
+    <EditDialog
+      title="Edit Theme"
+      dirty={unsaved}
+      onSave={save}
+      onClose={onClose}
+      submitOnEnter={false}
+      className="h-[calc(100dvh-3rem)] sm:max-w-[calc(100vw-3rem)]"
+      bodyClassName="-mb-4 flex flex-col max-lg:overflow-y-auto lg:overflow-hidden"
+    >
+      <div ref={toolbar} className="flex shrink-0 flex-wrap items-end gap-x-5 gap-y-4 pb-4">
+        <Field className="w-auto">
+          <FieldLabel htmlFor="theme-preset">Start From</FieldLabel>
+          <Select value={preset} onValueChange={(v) => { setPreset(v as ThemeId | typeof SHADCN_PRESET); setUsesBuiltIn(false) }}>
+            <SelectTrigger id="theme-preset" className="w-44"><SelectValue /></SelectTrigger>
+            <SelectContent position="popper" align="start">
+              <SelectItem value={SHADCN_PRESET}>shadcn</SelectItem>
+              {THEME_IDS.map((id) => <SelectItem key={id} value={id}>{id}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field className="w-auto">
+          <FieldLabel>Logo</FieldLabel>
+          <div className="flex flex-wrap items-start gap-2">
+            <LogoPicker onPick={(dataUrl) => { setLogo(dataUrl); setLogoNote(null); setUsesBuiltIn(false) }} />
+            <Button type="button" variant="outline" disabled={!shownLogo} onClick={useLogoColors}><Pipette />Use Logo Colours</Button>
+          </div>
+          {logoNote && <FieldDescription>{logoNote}</FieldDescription>}
+        </Field>
+        <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+          {hasOwnTheme && !usesBuiltIn && (
+            <Button type="button" variant="outline" onClick={goBackToBuiltIn}><Undo2 />Back to {builtInLabel}</Button>
+          )}
+          <Button type="button" variant="outline" disabled={!unsaved} onClick={reset}><RotateCcw />Reset</Button>
+          <Button type="button" variant="outline" aria-pressed={showsCss} onClick={() => setShowsCss((v) => !v)}><Code />{showsCss ? "View Preview" : "View CSS"}</Button>
+        </div>
+      </div>
+
+      <div className="-mx-4 grid border-t lg:min-h-0 lg:flex-1 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <TokenPanel tokens={tokens} edit={edit} />
+        <div id="wall" ref={wall} className="min-w-0 border-t lg:min-h-0 lg:overflow-y-auto lg:border-t-0 lg:border-l">
+          {showsCss ? (
+            <div className="flex flex-col gap-4 p-4">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <Field className="w-72 max-w-full">
+                  <FieldLabel htmlFor="theme-css-name">Name in CSS</FieldLabel>
+                  <Input
+                    id="theme-css-name"
+                    value={themeName}
+                    onChange={(e) => setThemeName(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
+                    className="font-mono"
+                  />
+                </Field>
+                <Button type="button" variant="outline" onClick={copy}>{copied ? <Check /> : <Copy />}{copied ? "Copied" : "Copy CSS"}</Button>
               </div>
-              {logoNote && <FieldDescription>{logoNote}</FieldDescription>}
-            </Field>
-            <div className="ml-auto flex items-center gap-2">
-              {backToBuiltIn && (
-                <Button variant="outline" onClick={backToBuiltIn.onClick} className="focus-visible:border-foreground focus-visible:ring-foreground/20">
-                  <Undo2 className="size-3.5" />
-                  Back to {backToBuiltIn.label}
-                </Button>
-              )}
-              {/* Discards every edit by re-seeding the same preset; inert while clean. */}
-              <Button
-               
-                variant="outline"
-                disabled={!dirty}
-                // On the demo's own preset, Reset returns to its saved colours, not the built-in ones.
-                onClick={() => (savedTokens && preset === builtIn ? setTokens(savedTokens) : setSeedNonce((n) => n + 1))}
-                className="focus-visible:border-foreground focus-visible:ring-foreground/20"
-              >
-                <RotateCcw className="size-3.5" />
-                Reset
-              </Button>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button variant="outline" className="focus-visible:border-foreground focus-visible:ring-foreground/20">
-                    <Code className="size-3.5" />
-                    View CSS
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-2xl">
-                  <DialogHeader>
-                    <DialogTitle>Theme CSS</DialogTitle>
-                    <DialogDescription>
-                      Paste into app/globals.css, then add the logo in theme-logos.ts.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <pre className="max-h-[60vh] overflow-auto rounded-lg border bg-muted/40 p-4 font-mono text-xs leading-relaxed text-foreground">
-                    {css}
-                  </pre>
-                  <DialogFooter>
-                    <Button onClick={copy} className="bg-foreground text-background hover:bg-foreground/90">
-                      {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                      {copied ? "Copied" : "Copy CSS"}
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-              <Button onClick={save} disabled={saveState === "saving"} className="bg-foreground text-background hover:bg-foreground/90">
-                {saveState === "saved" ? <Check className="size-3.5" /> : <Save className="size-3.5" />}
-                {saveState === "saved" ? "Saved" : saveState === "saving" ? "Saving" : "Save theme"}
-              </Button>
+              <pre className="overflow-x-auto rounded-lg border bg-muted/40 p-4 font-mono text-xs leading-relaxed text-foreground">{css}</pre>
             </div>
-          </div>
-        </div>
-
-        <div className="grid lg:grid-cols-[320px_minmax(0,1fr)]">
-          <TokenPanel tokens={tokens} edit={edit} />
-
-          {/* The tokens scope onto each specimen inside Wall — the gallery's own
-              cards, titles and descriptions are chrome, not specimens, and stay on
-              the page theme. */}
-          <div id="wall">
-            {!["idle", "saving", "saved"].includes(saveState) && (
-              <p className="px-6 pt-4 text-xs text-destructive">{saveState}</p>
-            )}
+          ) : (
+            /* The tokens scope onto each specimen inside Wall. The cards, titles and
+               descriptions around them stay on the page theme. */
             <Wall vars={previewVars} logo={shownLogo} name={themeName} />
-          </div>
+          )}
         </div>
-    </div>
+      </div>
+    </EditDialog>
   )
 }

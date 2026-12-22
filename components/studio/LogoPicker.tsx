@@ -30,7 +30,7 @@ export function LogoPicker({ onPick, disabled }: { onPick: (dataUrl: string) => 
     <div className="flex flex-col gap-1">
       <Button type="button" variant="outline" disabled={disabled} onClick={() => input.current?.click()}>
         <ImageUp className="size-3.5" />
-        Upload logo
+        Upload Logo
       </Button>
       {/* eslint-disable-next-line no-restricted-syntax -- DS 0.1.6 wraps no file input; this component stands in for FilePicker */}
       <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { read(e.target.files?.[0]); e.target.value = "" }} />

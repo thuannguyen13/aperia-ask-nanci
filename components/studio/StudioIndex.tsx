@@ -6,7 +6,7 @@ import { Plus, Search } from "lucide-react"
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldDescription, FieldLabel, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "aperia-ds5"
 import { DEMO_TARGETS, findDemoTarget } from "@/lib/ask-nanci/demo-link"
 import { createDemo, fetchDemos } from "@/lib/studio/client"
-import { formatOrigin, type StudioDemo } from "@/lib/studio/types"
+import { listSites, type StudioDemo } from "@/lib/studio/types"
 import { DemoSwatch } from "./DemoSwatch"
 import { StudioRow } from "./StudioRow"
 
@@ -79,7 +79,7 @@ export function StudioIndex() {
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!demos || !q) return demos
-    return demos.filter((d) => d.name.toLowerCase().includes(q) || d.id.includes(q) || d.sites.some((s) => s.toLowerCase().includes(q)))
+    return demos.filter((d) => d.name.toLowerCase().includes(q) || d.id.includes(q) || listSites(d.sites).some((s) => s.toLowerCase().includes(q)))
   }, [demos, query])
 
   return (
@@ -113,7 +113,7 @@ export function StudioIndex() {
                 description={`/d/${d.id}${findDemoTarget(d.target).label !== d.name ? `, based on ${findDemoTarget(d.target).label}` : ""}${d.tokens || d.logo ? ", own theme" : ""}`}
                 meta={[
                   `${d.linkCount} ${d.linkCount === 1 ? "link" : "links"}`,
-                  d.sites.length ? d.sites.map(formatOrigin).join(", ") : "Not seen anywhere yet",
+                  listSites(d.sites).join(", ") || "Not seen on a site yet",
                   formatDate(d.updatedAt),
                 ]}
               />
