@@ -33,12 +33,51 @@ async function findAppFrame(iframe: HTMLIFrameElement, theme: string): Promise<H
   throw new Error("The demo did not load in time.")
 }
 
-/** Covers what the capture gets wrong: it reserves room for scrollbars, and draws a placeholder in the field's text colour. */
+/** Where each line of a text node starts, as laid out now. */
+function findLines(text: Text): string[] {
+  const range = text.ownerDocument.createRange()
+  const lines: string[] = []
+  let top = NaN
+  for (const word of text.data.matchAll(/\S+\s*/g)) {
+    range.setStart(text, word.index)
+    range.setEnd(text, word.index + word[0].trimEnd().length)
+    const next = range.getBoundingClientRect().top
+    if (lines.length && Math.abs(next - top) < 2) lines[lines.length - 1] += word[0]
+    else lines.push(word[0])
+    top = next
+  }
+  return lines.map((line) => line.replace(/\s+/g, " "))
+}
+
+/**
+ * Keeps the text as laid out. The capture gives each box its measured width and lays the
+ * text out again, and browser zoom makes that text wider: macOS picks wider letters under
+ * 20 pixels on screen, so at 75% a 24px heading no longer fits its box and wraps.
+ */
+function pinText(frame: HTMLElement) {
+  const texts: Text[] = []
+  const walker = frame.ownerDocument.createTreeWalker(frame, NodeFilter.SHOW_TEXT)
+  while (walker.nextNode()) {
+    const text = walker.currentNode as Text
+    if (text.data.trim() && text.parentElement && !text.parentElement.closest("textarea, svg")) texts.push(text)
+  }
+  for (const { parentElement: el } of texts) el!.style.fontVariationSettings = `"opsz" ${parseFloat(getComputedStyle(el!).fontSize)}`
+  // Every line is read before any is pinned, because pinning one moves the others.
+  const pinned = texts.map((text) => ({ text, lines: findLines(text) }))
+  for (const { text, lines } of pinned) {
+    const lead = /^\s/.test(text.data) ? " " : ""
+    text.data = lead + lines.map((line, i) => (i < lines.length - 1 ? line.trimEnd() : line)).join("\n")
+    text.parentElement!.style.whiteSpace = "pre"
+  }
+}
+
+/** Covers what the capture gets wrong: it reserves room for scrollbars, draws a placeholder in the field's text colour, and rewraps text. */
 function prepareForCapture(frame: HTMLElement) {
   const style = frame.ownerDocument.createElement("style")
   style.textContent = "* { scrollbar-width: none !important }"
   frame.ownerDocument.head.append(style)
   for (const field of frame.querySelectorAll("textarea")) field.style.color = getComputedStyle(field, "::placeholder").color
+  pinText(frame)
 }
 
 /** `draw` runs before the iframe goes, because the captured canvas belongs to the iframe's document and is cleared with it. */

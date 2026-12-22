@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs"
-import { test, expect, type Page } from "@playwright/test"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { chromium, test, expect, type Page } from "@playwright/test"
 
 const PURPLE = { primary: "#6d28d9", "gradient-start": "#4c1d95", "gradient-end": "#c4b5fd" }
 
@@ -27,7 +27,11 @@ async function downloadImage(page: Page, target: string, tokens: Record<string, 
     const cards = ctx.getImageData(240, 1100, 1600, 300).data
     let ink = 0
     for (let i = 0; i < cards.length; i += 4) if (cards[i] < 90 && cards[i + 3] === 255) ink++
-    return { width: img.width, height: img.height, corner: pixel(0, 0), frame: pixel(300, 92), ink }
+    // Between the heading and the question field, where a heading that wrapped would spill.
+    const gap = ctx.getImageData(600, 526, 900, 54).data
+    let spill = 0
+    for (let i = 0; i < gap.length; i += 4) if (gap[i] < 90 && gap[i + 3] === 255) spill++
+    return { width: img.width, height: img.height, corner: pixel(0, 0), frame: pixel(300, 92), ink, spill }
   }, png)
 }
 
@@ -38,6 +42,7 @@ for (const id of ["tib", "carrier"]) {
     expect(image).toMatchObject({ width: 2088, height: 1528, corner: [0, 0, 0, 0] })
     expect(Math.min(...image.frame.slice(0, 3))).toBeLessThan(200)
     expect(image.ink).toBeGreaterThan(2_000)
+    expect(image.spill).toBe(0)
   })
 }
 
@@ -46,4 +51,23 @@ test("the downloaded image wears the demo's own colours", async ({ page }) => {
   expect(frame[0]).toBeGreaterThan(60)
   expect(frame[2]).toBeGreaterThan(130)
   expect(frame[1]).toBeLessThan(60)
+})
+
+// At 75% zoom on a retina screen macOS draws the heading in wider letters, which once wrapped it onto itself.
+// Zoom is a browser setting that a page cannot reach, so this test starts its own browser.
+test("the heading keeps its lines when the browser is zoomed out", async ({ baseURL }, testInfo) => {
+  // Chrome can take half a minute to close a profile it has just made.
+  test.setTimeout(90_000)
+  const profile = testInfo.outputPath("profile")
+  mkdirSync(`${profile}/Default`, { recursive: true })
+  writeFileSync(`${profile}/Default/Preferences`, JSON.stringify({ partition: { default_zoom_level: { x: Math.log(0.75) / Math.log(1.2) } } }))
+  const context = await chromium.launchPersistentContext(profile, { channel: testInfo.project.use.channel ?? "chromium", baseURL, viewport: null, args: ["--force-device-scale-factor=2"] })
+  try {
+    const page = await context.newPage()
+    const image = await downloadImage(page, "tib")
+    expect(await page.evaluate(() => devicePixelRatio)).toBeCloseTo(1.5)
+    expect(image.spill).toBe(0)
+  } finally {
+    await context.close()
+  }
 })
