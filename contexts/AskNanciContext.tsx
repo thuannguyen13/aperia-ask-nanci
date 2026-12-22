@@ -34,6 +34,9 @@ import { listCitedServiceIds } from "@/lib/ask-nanci/cite-source"
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
+/** The gap before each auto-played turn. A turn's own pauseBefore is added to it. */
+const AUTO_STEP_MS = 2500
+
 // A looping flow's rewind, in the order the beats play (see rewindForLoop). The hold
 // is the longest read in the demo: the last turn is the one with the panel in it.
 const LOOP_HOLD_MS = 6000
@@ -788,7 +791,7 @@ export function AskNanciProvider({ children, isEmbed = false, embedVariant = nul
       if (turn.pauseBefore) await sleep(turn.pauseBefore)
       if (shouldStop()) break
       if (turn.role === "user") {
-        await sleep(i === 0 ? 1000 : 1800)
+        await sleep(i === 0 ? 1000 : AUTO_STEP_MS)
         if (shouldStop()) break
         setMessages((prev) => [...withClearedSuggestions(prev), { id: newSessionId(), role: "user" as const, content: turn.content }])
         // Effects first, as in runConceptStep: the pause is a beat on what they changed.
@@ -798,7 +801,7 @@ export function AskNanciProvider({ children, isEmbed = false, embedVariant = nul
         // no answer is coming. Thinking there would hold the chat busy for good.
         setChatState(i === script.length - 1 ? "idle" : "thinking")
       } else {
-        await sleep(1800)
+        await sleep(AUTO_STEP_MS)
         if (shouldStop()) break
         await playAssistantTurn(turn, turn.suggestions, shouldStop)
         // A looping flow never finishes: the Restart button would offer, for a second,
