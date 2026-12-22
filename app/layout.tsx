@@ -3,9 +3,8 @@ import { ThemeProvider } from "@/components/ask-nanci/ThemeProvider"
 import "./globals.css"
 
 export const metadata: Metadata = {
-  // One title for every route in this app, the Ask Nanci modes included: the root
-  // layout is the only place metadata is set, and the risk console is what this
-  // deployment is shown as.
+  // One title for every route except Demo Studio, which sets its own. The Ask Nanci
+  // modes are included: the risk console is what this deployment is shown as.
   title: "Aperia Risk – Powered by Mastercard",
   description: "AI-powered analytics assistant",
 }
