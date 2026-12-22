@@ -44,7 +44,8 @@ describe("LinkDialog", () => {
     render(<LinkDialog demo={demo} link={link} onSaved={() => {}} onClose={() => {}} />)
     type("Name", "Start")
     press("Save Changes")
-    await waitFor(() => expect(calls()).toMatchObject([{ method: "PATCH", body: { name: "Start", alias: "home" } }]))
+    // The form has no field for the saved note on where a link is, so it must not send one.
+    await waitFor(() => expect(calls()).toEqual([{ url: "/api/studio/links/l1", method: "PATCH", body: { name: "Start", alias: "home", options } }]))
   })
 
   it("says what a new alias does to the shared link, before it is saved", () => {

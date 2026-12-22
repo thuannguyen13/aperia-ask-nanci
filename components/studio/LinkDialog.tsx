@@ -8,7 +8,7 @@ import {
 import { findDemoTarget, listDemoFlows, type DemoLayout } from "@/lib/ask-nanci/demo-link"
 import { createLink, updateLink } from "@/lib/studio/client"
 import { buildLinkDestination } from "@/lib/studio/short-link"
-import { DEFAULT_LINK_OPTIONS, REDIRECT_DAYS, cleanAliasInput, isValidAlias, linkPath, listPlaces, listSites, toAlias, type LinkOptions, type StudioDemo, type StudioLinkRecord } from "@/lib/studio/types"
+import { DEFAULT_LINK_OPTIONS, REDIRECT_DAYS, cleanAliasInput, isValidAlias, linkPath, listPlaces, toAlias, type LinkOptions, type StudioDemo, type StudioLinkRecord } from "@/lib/studio/types"
 import { EditDialog } from "./EditDialog"
 
 // One link's settings beside a live preview of them. The same form adds and edits a
@@ -35,13 +35,12 @@ export function LinkDialog({
 }) {
   const target = findDemoTarget(demo.target)
   const flows = listDemoFlows(target)
-  const initial = link ?? { placedOn: "", ...(start ?? { name: "", alias: "", options: DEFAULT_LINK_OPTIONS }) }
+  const initial = link ?? start ?? { name: "", alias: "", options: DEFAULT_LINK_OPTIONS }
 
   const [name, setName] = useState(initial.name)
   // A new link's alias follows its name until someone types one. A saved alias never does.
   const [typedAlias, setTypedAlias] = useState<string | null>(initial.alias || null)
   const [options, setOptions] = useState<LinkOptions>(initial.options)
-  const [placedOn, setPlacedOn] = useState(initial.placedOn)
   const [checked, setChecked] = useState(false)
 
   const alias = typedAlias ?? toAlias(name)
@@ -49,17 +48,16 @@ export function LinkDialog({
   const hasFlow = !!options.flow
   const autoplays = options.autoplay && hasFlow
   const optionsChanged = (Object.keys(options) as (keyof LinkOptions)[]).some((k) => options[k] !== initial.options[k])
-  const dirty = name !== initial.name || alias !== initial.alias || placedOn !== initial.placedOn || optionsChanged
+  const dirty = name !== initial.name || alias !== initial.alias || optionsChanged
   const nameError = checked && !name.trim()
   const aliasError = checked && !isValidAlias(alias)
   const places = link ? listPlaces(link) : []
-  const sites = link?.sightings.filter((s) => s.origin !== "direct") ?? []
   const preview = buildLinkDestination(demo, options)
 
   const save = async () => {
     setChecked(true)
     if (!name.trim() || !isValidAlias(alias)) return false
-    const input = { name: name.trim(), alias, placedOn, options }
+    const input = { name: name.trim(), alias, options }
     onSaved(link ? await updateLink(link.id, input) : await createLink(demo.id, input))
   }
 
@@ -145,20 +143,6 @@ export function LinkDialog({
               <FieldLabel htmlFor="link-branding">Partner Branding in Offers</FieldLabel>
             </Field>
           </FieldGroup>
-          <Field>
-            <FieldLabel htmlFor="link-placed">Shown On (Optional)</FieldLabel>
-            <Input id="link-placed" value={placedOn} onChange={(e) => setPlacedOn(e.target.value)} placeholder="tib.com/products, Merchant Money card 2" />
-          </Field>
-          {sites.length > 0 && (
-            <div className="flex flex-col gap-1">
-              <h3 className="text-sm font-medium text-foreground">Opened From</h3>
-              {sites.map((s) => (
-                <p key={s.origin} className="text-xs text-foreground">
-                  {listSites([s.origin])} <span className="text-muted-foreground">last {new Date(s.lastSeen).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" })}</span>
-                </p>
-              ))}
-            </div>
-          )}
         </FieldGroup>
 
         <div className="h-[600px] min-w-0 overflow-hidden rounded-xl border bg-background lg:sticky lg:top-0 lg:h-[min(600px,calc(100dvh-12rem))]">

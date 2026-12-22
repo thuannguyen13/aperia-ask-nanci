@@ -37,9 +37,9 @@ describe("StudioDemoPage", () => {
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Links" }))
     expect(screen.getByRole("button", { name: "Home" })).toBeTruthy()
-    expect(screen.getAllByRole("columnheader").slice(0, 5).map((h) => h.textContent)).toEqual(["Name", "Address", "Layout", "Flow", "Shown On"])
-    const cells = screen.getAllByRole("cell").slice(0, 5).map((c) => c.textContent)
-    expect(cells).toEqual(["Home", "/d/acme/home", "Full page", "Welcome screen", "acme.com, partner.com"])
+    expect(screen.getAllByRole("columnheader").slice(0, 4).map((h) => h.textContent)).toEqual(["Name", "Address", "Layout", "Flow"])
+    const cells = screen.getAllByRole("cell").slice(0, 4).map((c) => c.textContent)
+    expect(cells).toEqual(["Home", "/d/acme/home", "Full page", "Welcome screen"])
     expect(screen.getByRole("button", { name: "Add Link" })).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Edit Theme" })).toBeNull()
   })
